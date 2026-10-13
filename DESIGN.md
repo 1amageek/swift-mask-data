@@ -102,3 +102,17 @@ provides the rotation-only grid oracle.
 Each codec's test target owns parsing, failure and round-trip behavior. Changes to
 LEF geometry conversion require `LEFTests` and the package integration tests;
 consumers must separately prove their process mapping and qualification gates.
+
+### Foundation revision compatibility
+
+The exact `c952ac5ebe3c21bf0cbd6d6ac239130efd732b3a` dependency preserves the
+consumed Core and Foundation conversion sources from
+`ae88104c556f5802819713ed741f5b2fffffc2d9`; its platform-link addition applies
+only to Linux. This package does not consume the changed FileSystem product.
+Production and test sources remain unchanged from `c00511a`.
+Native adoption exercises shared unit-scale admission and coding plus standard
+OASIS writer/reader success and refusal. Prior codec and independent-oracle
+evidence retains its original scope. Exact graph, source hashes and execution
+results belong to the
+[compatibility evidence](../.verification/runs/s3-stageIII-20261013-2e1f3af7/s3m-mask/completion.json);
+this adoption does not establish process or release qualification.
