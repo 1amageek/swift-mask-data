@@ -39,7 +39,7 @@ public enum LEFLibraryWriter {
         }
 
         for macro in doc.macros {
-            writeMacro(macro, to: &lines)
+            try writeMacro(macro, to: &lines)
             lines.append("")
         }
 
@@ -195,7 +195,7 @@ public enum LEFLibraryWriter {
 
     // MARK: - MACRO
 
-    private static func writeMacro(_ macro: LEFMacroDef, to lines: inout [String]) {
+    private static func writeMacro(_ macro: LEFMacroDef, to lines: inout [String]) throws {
         lines.append("MACRO \(macro.name)")
         if let cls = macro.macroClass {
             var classLine = "  CLASS \(cls.rawValue)"
@@ -235,7 +235,7 @@ public enum LEFLibraryWriter {
             lines.append("  PROPERTY \(prop.key) \"\(prop.value)\" ;")
         }
         for pin in macro.pins {
-            writePin(pin, to: &lines)
+            try writePin(pin, to: &lines)
         }
         if !macro.obs.isEmpty {
             lines.append("  OBS")
@@ -247,6 +247,7 @@ public enum LEFLibraryWriter {
                     rectStr += " \(formatNum(r.x1)) \(formatNum(r.y1)) \(formatNum(r.x2)) \(formatNum(r.y2)) ;"
                     lines.append(rectStr)
                 }
+                try writePaths(port.paths, indentation: "      ", to: &lines)
                 for poly in port.polygons {
                     let ptsStr = poly.map { "\(formatNum($0.x)) \(formatNum($0.y))" }.joined(separator: " ")
                     lines.append("      POLYGON \(ptsStr) ;")
@@ -257,7 +258,7 @@ public enum LEFLibraryWriter {
         lines.append("END \(macro.name)")
     }
 
-    private static func writePin(_ pin: LEFPinDef, to lines: inout [String]) {
+    private static func writePin(_ pin: LEFPinDef, to lines: inout [String]) throws {
         lines.append("  PIN \(pin.name)")
         if let dir = pin.direction {
             lines.append("    DIRECTION \(dir.rawValue) ;")
@@ -295,6 +296,7 @@ public enum LEFLibraryWriter {
                 rectStr += " \(formatNum(r.x1)) \(formatNum(r.y1)) \(formatNum(r.x2)) \(formatNum(r.y2)) ;"
                 lines.append(rectStr)
             }
+            try writePaths(port.paths, indentation: "        ", to: &lines)
             for poly in port.polygons {
                 let ptsStr = poly.map { "\(formatNum($0.x)) \(formatNum($0.y))" }.joined(separator: " ")
                 lines.append("        POLYGON \(ptsStr) ;")
@@ -305,6 +307,15 @@ public enum LEFLibraryWriter {
             lines.append("    END")
         }
         lines.append("  END \(pin.name)")
+    }
+
+    private static func writePaths(_ paths: [LEFPath], indentation: String, to lines: inout [String]) throws {
+        for path in paths {
+            try path.validateGeometry()
+            lines.append("\(indentation)WIDTH \(formatNum(path.width)) ;")
+            let points = path.points.map { "\(formatNum($0.x)) \(formatNum($0.y))" }.joined(separator: " ")
+            lines.append("\(indentation)PATH \(points) ;")
+        }
     }
 
     // MARK: - Helpers

@@ -37,6 +37,14 @@ one. Extra values fail. Programmatic grid values must be finite before writing.
 Physical meaning is retained at this boundary; downstream projections require
 their own exactness evidence.
 
+PORT/OBS WIDTH and PATH retain actual ordered geometry. Each PATH requires a
+previous positive WIDTH in the same LAYER segment; a new LAYER clears width.
+Repeated WIDTH/PATH statements are legal and each path owns its selected width.
+PATH has one or more points and nonzero orthogonal segments, with half-width
+endpoint extension, as specified by the
+[LEF 5.8 reference](https://coriolis.lip6.fr/doc/lefdef/lefdefref/LEFSyntax.html).
+Unsupported PATH MASK/ITERATE variants and missing/invalid width fail explicitly.
+
 ## Verification and Change Impact
 
 [LEFReaderEdgeCaseTests](../../../Tests/LEFTests/LEFEdgeCaseTests.swift) owns

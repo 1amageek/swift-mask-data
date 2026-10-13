@@ -16,7 +16,7 @@ enum LEFStrictValidator {
         "MANUFACTURINGGRID", "NAMESCASESENSITIVE", "CLEARANCEMEASURE", "USEMINSPACING",
         "CLASS", "SYMMETRY", "SIZE", "ORIGIN", "FOREIGN", "SITE", "FIXEDMASK", "SOURCE",
         "EEQ", "USE", "SHAPE", "ANTENNADIFFAREA", "ANTENNAGATEAREA", "ANTENNAMODEL",
-        "TAPERRULE", "LAYER", "RECT", "POLYGON", "VIA", "CUTSIZE", "CUTSPACING",
+        "TAPERRULE", "LAYER", "RECT", "POLYGON", "PATH", "VIA", "CUTSIZE", "CUTSPACING",
         "ROWCOL", "VIARULE", "MASK", "MINIMUMDENSITY", "MAXIMUMDENSITY",
         "DENSITYCHECKWINDOW", "DENSITYCHECKSTEP"
     ]
@@ -50,8 +50,8 @@ enum LEFStrictValidator {
         "SITE": ["CLASS", "SYMMETRY", "SIZE"],
         "MACRO": ["CLASS", "SIZE", "SYMMETRY", "ORIGIN", "FOREIGN", "SITE", "EEQ", "SOURCE", "FIXEDMASK", "PROPERTY"],
         "PIN": ["DIRECTION", "USE", "SHAPE", "ANTENNADIFFAREA", "ANTENNAGATEAREA", "ANTENNAMODEL", "TAPERRULE", "PROPERTY"],
-        "PORT": ["CLASS", "LAYER", "RECT", "POLYGON", "VIA"],
-        "OBS": ["LAYER", "RECT", "POLYGON"]
+        "PORT": ["CLASS", "LAYER", "WIDTH", "RECT", "POLYGON", "PATH", "VIA"],
+        "OBS": ["LAYER", "WIDTH", "RECT", "POLYGON", "PATH"]
     ]
 
     static func validate(_ tokens: [String]) throws {
@@ -121,7 +121,7 @@ enum LEFStrictValidator {
             let tableColumns = scopes.last?.spacingTableColumns
             try validateValues(command: command, values: values, spacingTableColumns: tableColumns, scopeKind: scopeKind)
             let repeatedGeometry = ["VIA", "PORT", "OBS"].contains(scopeKind)
-                && ["LAYER", "RECT", "POLYGON", "VIA"].contains(command)
+                && ["LAYER", "WIDTH", "RECT", "POLYGON", "PATH", "VIA"].contains(command)
             let repeatedTableRow = command == "WIDTH" && tableColumns != nil
             if command != "PROPERTY", !repeatedGeometry, !repeatedTableRow {
                 let inserted: Bool
@@ -304,6 +304,11 @@ enum LEFStrictValidator {
                 throw LEFError.missingValue(command: command)
             }
             try requireNumbers(coordinates, command: command)
+        case "PATH":
+            guard values.count >= 2, values.count.isMultiple(of: 2) else {
+                throw LEFError.missingValue(command: command)
+            }
+            try requireNumbers(values, command: command)
         case "ENCLOSURE":
             guard values.count == (scopeKind == "VIA" ? 4 : 2) else { throw LEFError.missingValue(command: command) }
             try requireNumbers(values, command: command)

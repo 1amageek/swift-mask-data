@@ -2,7 +2,7 @@
 
 ## Purpose and Scope
 
-Own `LEFLayerDef` and associated spacing/enclosure records.
+Own `LEFLayerDef`, associated spacing/enclosure records and PORT/OBS path values.
 Parent: [LEF](../DESIGN.md). No children.
 
 ## Responsibilities and Boundaries
@@ -29,6 +29,13 @@ flowchart LR
 Scalar and X/Y pitch/offset declarations remain distinguishable. Optional rules
 remain optional. Records have value ownership and identical semantics on all
 targets.
+
+LEFPath retains an explicit positive micrometer width and ordered orthogonal
+points in LEFPort. One point represents a square; longer paths extend by half
+the width at both ends. Paths are owned Sendable/Codable values on every target.
+Older serialized LEFPort values without paths decode to an empty path list.
+The existing LEFPort initializer labels remain available; the path-aware
+initializer requires an explicit paths argument and retains the same value owner.
 
 ## Verification and Change Impact
 

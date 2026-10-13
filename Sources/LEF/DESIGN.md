@@ -20,7 +20,7 @@ consumers. Generated labels are display data, not physical pin access shapes.
 | [Package](../../DESIGN.md) | Parent | Exact standard boundary | Independent codec product | Parsing alone is not full semantic closure |
 | [GeometryConversion](GeometryConversion/DESIGN.md) | Child | Exact physical coordinates | LEF to LayoutIR conversion | Source geometry cannot be silently rounded |
 | [Codec](Codec/DESIGN.md) | Child | Strict reader/writer | Standard declarations | Unsupported arity fails rather than dropping values |
-| [PhysicalSchema](PhysicalSchema/DESIGN.md) | Child | Typed physical layer declarations | Numeric layer semantics | Scalar and two-axis grids remain distinguishable |
+| [PhysicalSchema](PhysicalSchema/DESIGN.md) | Child | Typed layers and PORT/OBS paths | Numeric layer and path semantics | Scalar and two-axis grids remain distinguishable; each path owns its width |
 | [PDKKit](../../../PDKKit/DESIGN.md) | Used by | LEFDocument and typed errors | Process-view inspection | Inventory success does not prove executable process semantics |
 
 ## Architecture

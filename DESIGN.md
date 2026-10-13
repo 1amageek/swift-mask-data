@@ -69,6 +69,36 @@ should not add project/run state or duplicate `DatabaseUnitScale` validation.
 
 ## Verification and Change Impact
 
+### GDS and DXF preservation boundaries
+
+GDS has element PROPERTY records, not cell-scoped properties. Nonempty
+IRCell.properties fail with GDSError before returning bytes; element property
+attributes, order and values and supported TEXT poses remain preserved.
+CIF and DXF likewise reject cell properties: their current standard profile has
+no cell-property mapping. This does not change their representable geometry,
+hierarchy or existing element-property failure contract.
+Nonempty IRLibrary.metadata is retained by the OASIS named-string profile;
+GDS, CIF, DXF and the LEF OBS projection reject library metadata that their
+existing standard mapping cannot represent. Writer success never erases it.
+
+DXF INSERT maps negative X scale to LayoutIR's reflection-about-X convention
+with an additional half-turn. MINSERT grid offsets rotate by the DXF rotation;
+they do not scale or mirror with block geometry. Reader and writer retain both
+world vector components. Writer computes AREF deltas in Int64 and admits only
+vectors reconstructible from standard column/row spacings at the selected
+rotation. Skew or incompatible vectors fail rather than losing a component.
+Quarter-turn rotation uses exact coordinate permutations. Existing caller-owned
+DXF coordinate truncation is retained for genuine sub-DBU source coordinates.
+Values within one ULP of an integer restore that integer to avoid loss from
+decimal/DBU multiplication noise; larger fractions still truncate toward zero.
+Exact IR array export additionally proves that read-back endpoints are identical.
+These operations use invocation-local value state, with the same Sendable and
+isolation contracts across targets. The
+[Autodesk INSERT reference](https://help.autodesk.com/cloudhelp/2018/ENU/AutoCAD-DXF/files/GUID-28FA4CFB-9D5E-4880-9F11-36C97578252F.htm)
+owns the group codes; the independent
+[ezdxf MINSERT implementation](https://github.com/mozman/ezdxf/blob/master/src/ezdxf/entities/insert.py)
+provides the rotation-only grid oracle.
+
 Each codec's test target owns parsing, failure and round-trip behavior. Changes to
 LEF geometry conversion require `LEFTests` and the package integration tests;
 consumers must separately prove their process mapping and qualification gates.
