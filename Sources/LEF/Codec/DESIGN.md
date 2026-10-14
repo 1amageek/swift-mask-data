@@ -45,8 +45,26 @@ endpoint extension, as specified by the
 [LEF 5.8 reference](https://coriolis.lip6.fr/doc/lefdef/lefdefref/LEFSyntax.html).
 Unsupported PATH MASK/ITERATE variants and missing/invalid width fail explicitly.
 
+PARALLELRUNLENGTH spacing tables use the standard single final semicolon, with
+WIDTH delimiting complete matrix rows. The reader also preserves its previously
+accepted header/row-semicolon spelling; the writer emits standard grammar only.
+Axes are nonempty, finite and strictly increasing; width is nonnegative and
+parallel-length thresholds retain their sign. Each row has one nonnegative
+spacing per length column. Spacing cannot decrease along width
+or parallel-length axes. Reader and writer validate the same retained table.
+Adjacent layer WIDTH and SPACING statements remain outside the table scope.
+This codec contract retains micron thresholds and does not select process spacing.
+The [LEF 5.8 standard](https://coriolis.lip6.fr/doc/lefdef/lefdefref/LEFSyntax.html)
+forbids unqualified SPACING with SPACINGTABLE; reader and writer reject this
+contradictory layer definition instead of selecting an arbitrary rule.
+
 ## Verification and Change Impact
 
 [LEFReaderEdgeCaseTests](../../../Tests/LEFTests/LEFEdgeCaseTests.swift) owns
 asymmetric two-axis round trips and rejected extra values. LEFTests verifies
 codec composition; native track consumers must select the correct axis.
+
+[LEFStandardSpacingTableTests](../../../Tests/LEFTests/LEFStandardSpacingTableTests.swift)
+checks real grammar, canonical output, legacy intake, row/column completeness,
+nonmonotonic and nonfinite input, and reader/writer rejection parity. Native
+consumers must separately prove DBU conversion and actual geometric rule use.

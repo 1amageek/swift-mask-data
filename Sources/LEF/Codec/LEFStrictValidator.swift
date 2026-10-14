@@ -4,7 +4,6 @@ enum LEFStrictValidator {
     private struct Scope {
         var kind: String
         var endName: String?
-        var spacingTableColumns: Int? = nil
         var statements: Set<String> = []
     }
 
@@ -111,6 +110,14 @@ enum LEFStrictValidator {
                 throw LEFError.invalidStructure("\(command) is only valid inside a LAYER")
             }
 
+            if command == "SPACINGTABLE", let scopeIndex = scopes.indices.last {
+                guard scopes[scopeIndex].statements.insert(command).inserted else {
+                    throw LEFError.unsupportedCommand("repeated SPACINGTABLE in LAYER")
+                }
+                index = try LEFSpacingTableValidation.endIndex(in: tokens, from: index + 1)
+                continue
+            }
+
             guard let semicolon = tokens[(index + 1)...].firstIndex(of: ";") else {
                 throw LEFError.missingSemicolon(command: command)
             }
@@ -118,12 +125,10 @@ enum LEFStrictValidator {
             if values.contains(where: { $0.uppercased() == "END" }) {
                 throw LEFError.missingSemicolon(command: command)
             }
-            let tableColumns = scopes.last?.spacingTableColumns
-            try validateValues(command: command, values: values, spacingTableColumns: tableColumns, scopeKind: scopeKind)
+            try validateValues(command: command, values: values, scopeKind: scopeKind)
             let repeatedGeometry = ["VIA", "PORT", "OBS"].contains(scopeKind)
                 && ["LAYER", "WIDTH", "RECT", "POLYGON", "PATH", "VIA"].contains(command)
-            let repeatedTableRow = command == "WIDTH" && tableColumns != nil
-            if command != "PROPERTY", !repeatedGeometry, !repeatedTableRow {
+            if command != "PROPERTY", !repeatedGeometry {
                 let inserted: Bool
                 if let scopeIndex = scopes.indices.last {
                     inserted = scopes[scopeIndex].statements.insert(command).inserted
@@ -131,13 +136,6 @@ enum LEFStrictValidator {
                     inserted = libraryStatements.insert(command).inserted
                 }
                 guard inserted else { throw LEFError.unsupportedCommand("repeated \(command) in \(scopeKind)") }
-            }
-            if let scopeIndex = scopes.indices.last, scopes[scopeIndex].kind == "LAYER" {
-                if command == "SPACINGTABLE" {
-                    scopes[scopeIndex].spacingTableColumns = values.count - 1
-                } else if command != "WIDTH" {
-                    scopes[scopeIndex].spacingTableColumns = nil
-                }
             }
             index = semicolon + 1
         }
@@ -151,6 +149,12 @@ enum LEFStrictValidator {
     }
 
     static func validate(_ layer: LEFLayerDef) throws {
+        if let table = layer.spacingTable {
+            guard layer.spacing == nil else {
+                throw LEFError.invalidStructure("Unqualified SPACING cannot coexist with SPACINGTABLE")
+            }
+            try LEFSpacingTableValidation.validate(table)
+        }
         for (command, value) in [("PITCH", layer.pitch), ("OFFSET", layer.offset)] {
             if let value, !value.x.isFinite || !value.y.isFinite {
                 throw LEFError.invalidNumber(command: command, value: "non-finite")
@@ -221,7 +225,6 @@ enum LEFStrictValidator {
     private static func validateValues(
         command: String,
         values: [String],
-        spacingTableColumns: Int?,
         scopeKind: String
     ) throws {
         guard !values.isEmpty || command == "FIXEDMASK" else {
@@ -256,15 +259,9 @@ enum LEFStrictValidator {
                 throw LEFError.invalidStructure("\(command) requires one scalar or two axis values")
             }
             try requireNumbers(values, command: command)
-        case "SPACINGTABLE":
-            guard values.first?.uppercased() == "PARALLELRUNLENGTH", values.count >= 2 else {
-                throw LEFError.unsupportedCommand("SPACINGTABLE without PARALLELRUNLENGTH")
-            }
-            try requireNumbers(Array(values.dropFirst()), command: command)
         case "WIDTH":
-            let expectedCount = spacingTableColumns.map { $0 + 1 } ?? 1
-            guard values.count == expectedCount else {
-                throw LEFError.invalidStructure("WIDTH requires \(expectedCount) values in its current context")
+            guard values.count == 1 else {
+                throw LEFError.invalidStructure("WIDTH requires one value outside a spacing table")
             }
             try requireNumbers(values, command: command)
         case "SPACING", "EDGECAPACITANCE", "THICKNESS", "MINWIDTH", "MAXWIDTH", "AREA",

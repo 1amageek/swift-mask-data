@@ -368,7 +368,8 @@ public enum LEFLibraryReader {
             }
             i += 1
         }
-        if i < tokens.count && tokens[i] == ";" { i += 1 }
+        let legacyHeader = i < tokens.count && tokens[i] == ";"
+        if legacyHeader { i += 1 }
 
         var entries: [LEFSpacingTable.WidthEntry] = []
         while i < tokens.count {
@@ -385,8 +386,10 @@ public enum LEFLibraryReader {
                     }
                     i += 1
                 }
+                let tableEnded = i < tokens.count && tokens[i] == ";" && !legacyHeader
                 i = skipSemicolon(tokens, i)
                 entries.append(LEFSpacingTable.WidthEntry(width: w, spacings: spacings))
+                if tableEnded { break }
             } else {
                 break
             }

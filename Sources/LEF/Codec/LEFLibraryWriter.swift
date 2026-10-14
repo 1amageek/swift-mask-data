@@ -144,10 +144,11 @@ public enum LEFLibraryWriter {
     private static func writeSpacingTable(_ tbl: LEFSpacingTable, to lines: inout [String]) {
         let prlStr = tbl.parallelRunLengths.map { formatNum($0) }.joined(separator: " ")
         lines.append("  SPACINGTABLE")
-        lines.append("    PARALLELRUNLENGTH \(prlStr) ;")
-        for entry in tbl.widthEntries {
+        lines.append("    PARALLELRUNLENGTH \(prlStr)")
+        for (index, entry) in tbl.widthEntries.enumerated() {
             let spacingStr = entry.spacings.map { formatNum($0) }.joined(separator: " ")
-            lines.append("    WIDTH \(formatNum(entry.width)) \(spacingStr) ;")
+            let terminator = index == tbl.widthEntries.count - 1 ? " ;" : ""
+            lines.append("    WIDTH \(formatNum(entry.width)) \(spacingStr)\(terminator)")
         }
     }
 
