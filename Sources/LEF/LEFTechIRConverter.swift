@@ -16,6 +16,7 @@ public enum LEFTechIRConverter {
         var enclosureRules: [IRTechEnclosureRule] = []
 
         for lefLayer in doc.layers {
+            try LEFLayerPropertyCodec.validate(lefLayer, definitions: doc.propertyDefinitions)
             layers.append(try convertLayer(lefLayer))
 
             let rule = extractDesignRule(from: lefLayer)
@@ -100,7 +101,9 @@ public enum LEFTechIRConverter {
             capacitance: lef.capacitance,
             thickness: lef.thickness,
             spacingTable: spacingTable,
-            minArea: lef.area
+            minArea: lef.area,
+            properties: lef.properties,
+            subtype: lef.subtype
         )
     }
 
@@ -162,7 +165,9 @@ public enum LEFTechIRConverter {
             capacitance: ir.capacitance,
             thickness: ir.thickness,
             minwidth: rule?.minWidth,
-            area: ir.minArea ?? rule?.minArea
+            area: ir.minArea ?? rule?.minArea,
+            properties: ir.properties,
+            subtype: ir.subtype
         )
     }
 

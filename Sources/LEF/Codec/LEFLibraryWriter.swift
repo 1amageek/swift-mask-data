@@ -54,6 +54,7 @@ public enum LEFLibraryWriter {
 
         for layer in doc.layers {
             try LEFStrictValidator.validate(layer)
+            try LEFLayerPropertyCodec.validate(layer, definitions: doc.propertyDefinitions)
             writeLayer(layer, to: &lines)
             lines.append("")
         }
@@ -163,6 +164,7 @@ public enum LEFLibraryWriter {
         if let step = layer.densityCheckStep {
             lines.append("  DENSITYCHECKSTEP \(formatNum(step)) ;")
         }
+        lines.append(contentsOf: layer.properties.map { LEFLayerPropertyCodec.write($0) })
         lines.append("END \(layer.name)")
     }
 

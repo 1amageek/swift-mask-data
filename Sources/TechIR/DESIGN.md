@@ -20,7 +20,7 @@ Qualification and physical algorithms are consumer responsibilities.
 | [TechnologyUnits](TechnologyUnits/DESIGN.md) | Child | Retained unit declarations | Shared precision records | Codecs own grammar; numerical models own SI interpretation |
 | [LEF](../LEF/DESIGN.md) | Used by | Technology layer records | Parser-independent projection | Other projection limitations require separate evidence |
 
-| [TechnologyProperties](TechnologyProperties/DESIGN.md) | Child | Property definitions | Retained typed declarations | Assignment interpretation is consumer-owned |
+| [TechnologyProperties](TechnologyProperties/DESIGN.md) | Child | Property definitions, assignments and subtypes | Retained typed source and classification facts | Process application is consumer-owned |
 
 ## Architecture
 

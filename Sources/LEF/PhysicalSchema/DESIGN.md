@@ -37,6 +37,11 @@ Older serialized LEFPort values without paths decode to an empty path list.
 The existing LEFPort initializer labels remain available; the path-aware
 initializer requires an explicit paths argument and retains the same value owner.
 
+Layer properties retain typed assignment facts and optional subtype from
+[TechnologyProperties](../../TechIR/TechnologyProperties/DESIGN.md). Source
+assignment and semantic subtype must agree at LEF writer/projection boundaries.
+Legacy layers decode empty properties and absent subtype.
+
 ## Verification and Change Impact
 
 LEF reader/writer and TechIR conversion tests own grid preservation. Native

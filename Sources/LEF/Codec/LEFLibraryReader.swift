@@ -46,7 +46,7 @@ public enum LEFLibraryReader {
 
             case "LAYER":
                 i += 1
-                let (layer, next) = try parseLayer(tokens, from: i)
+                let (layer, next) = try parseLayer(tokens, from: i, definitions: doc.propertyDefinitions)
                 if let layer = layer {
                     try LEFStrictValidator.validate(layer)
                     doc.layers.append(layer)
@@ -146,7 +146,7 @@ public enum LEFLibraryReader {
 
     // MARK: - LAYER
 
-    private static func parseLayer(_ tokens: [String], from start: Int) throws -> (LEFLayerDef?, Int) {
+    private static func parseLayer(_ tokens: [String], from start: Int, definitions: [IRTechPropertyDefinition]) throws -> (LEFLayerDef?, Int) {
         guard start < tokens.count else { return (nil, start) }
         let name = tokens[start]
         var i = start + 1
@@ -169,6 +169,7 @@ public enum LEFLibraryReader {
         var maximumDensity: Double?
         var densityCheckWindow: LEFLayerDef.DensityCheckWindow?
         var densityCheckStep: Double?
+        var properties: [IRTechPropertyAssignment] = []
 
         while i < tokens.count {
             let upper = tokens[i].uppercased()
@@ -185,7 +186,8 @@ public enum LEFLibraryReader {
                                     minimumDensity: minimumDensity,
                                     maximumDensity: maximumDensity,
                                     densityCheckWindow: densityCheckWindow,
-                                    densityCheckStep: densityCheckStep), i)
+                                    densityCheckStep: densityCheckStep, properties: properties,
+                                    subtype: try LEFLayerPropertyCodec.subtype(properties, type: type)), i)
             }
 
             switch upper {
@@ -324,9 +326,10 @@ public enum LEFLibraryReader {
                 densityCheckStep = try validatedDouble(tokens[i], command: upper)
                 i = skipSemicolon(tokens, i + 1)
             case "PROPERTY":
-                i += 1
-                i = skipToSemicolon(tokens, i)
-                i = skipSemicolon(tokens, i)
+                let parsed = try LEFLayerPropertyCodec.read(tokens, from: i + 1, definitions: definitions)
+                properties.append(contentsOf: parsed.properties)
+                try LEFLayerPropertyCodec.validate(properties, definitions: definitions)
+                i = parsed.next
             case "ANTENNAMODEL", "ANTENNACUMDIFFSIDEAREARATIO", "ANTENNACUMROUTINGAREARATIO",
                  "ANTENNADIFFAREARATIO", "ANTENNADIFFSIDEAREARATIO", "ANTENNAAREARATIO",
                  "ANTENNASIDEAREARATIO", "ANTENNAAREAFACTOR", "ANTENNACUMAREARATIO",
@@ -349,7 +352,8 @@ public enum LEFLibraryReader {
                             minimumDensity: minimumDensity,
                             maximumDensity: maximumDensity,
                             densityCheckWindow: densityCheckWindow,
-                            densityCheckStep: densityCheckStep), i)
+                            densityCheckStep: densityCheckStep, properties: properties,
+                            subtype: try LEFLayerPropertyCodec.subtype(properties, type: type)), i)
     }
 
     private static func validatedDouble(_ token: String, command: String) throws -> Double {

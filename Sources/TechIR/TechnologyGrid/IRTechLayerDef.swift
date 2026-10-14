@@ -1,5 +1,7 @@
 /// Technology layer definition in the intermediate representation.
 public struct IRTechLayerDef: Hashable, Sendable, Codable {
+    public var properties: [IRTechPropertyAssignment]
+    public var subtype: IRTechLayerSubtype?
     public var name: String
     public var type: IRTechLayerType
     public var gdsLayer: Int?
@@ -39,8 +41,12 @@ public struct IRTechLayerDef: Hashable, Sendable, Codable {
         spacingTable: IRTechSpacingTable? = nil,
         minArea: Double? = nil,
         minDensity: Double? = nil,
-        maxDensity: Double? = nil
+        maxDensity: Double? = nil,
+        properties: [IRTechPropertyAssignment] = [],
+        subtype: IRTechLayerSubtype? = nil
     ) {
+        self.properties = properties
+        self.subtype = subtype
         self.name = name
         self.type = type
         self.gdsLayer = gdsLayer
@@ -61,4 +67,33 @@ public struct IRTechLayerDef: Hashable, Sendable, Codable {
         self.minDensity = minDensity
         self.maxDensity = maxDensity
     }
+    private enum CodingKeys: String, CodingKey {
+        case properties, subtype, name, type, gdsLayer, gdsDatatype, direction, pitch, offset, width, spacing, resistance, capacitance, thickness, color, fillPattern, visibleByDefault, spacingTable, minArea, minDensity, maxDensity
+    }
+
+    public init(from decoder: any Decoder) throws {
+        let values = try decoder.container(keyedBy: CodingKeys.self)
+        properties = try values.decodeIfPresent([IRTechPropertyAssignment].self, forKey: .properties) ?? []
+        subtype = try values.decodeIfPresent(IRTechLayerSubtype.self, forKey: .subtype)
+        name = try values.decode(String.self, forKey: .name)
+        type = try values.decode(IRTechLayerType.self, forKey: .type)
+        gdsLayer = try values.decodeIfPresent(Int.self, forKey: .gdsLayer)
+        gdsDatatype = try values.decodeIfPresent(Int.self, forKey: .gdsDatatype)
+        direction = try values.decodeIfPresent(IRTechLayerDirection.self, forKey: .direction)
+        pitch = try values.decodeIfPresent(IRTechAxisValue.self, forKey: .pitch)
+        offset = try values.decodeIfPresent(IRTechAxisValue.self, forKey: .offset)
+        width = try values.decodeIfPresent(Double.self, forKey: .width)
+        spacing = try values.decodeIfPresent(Double.self, forKey: .spacing)
+        resistance = try values.decodeIfPresent(Double.self, forKey: .resistance)
+        capacitance = try values.decodeIfPresent(Double.self, forKey: .capacitance)
+        thickness = try values.decodeIfPresent(Double.self, forKey: .thickness)
+        color = try values.decodeIfPresent(IRTechColor.self, forKey: .color)
+        fillPattern = try values.decodeIfPresent(IRTechFillPattern.self, forKey: .fillPattern)
+        visibleByDefault = try values.decodeIfPresent(Bool.self, forKey: .visibleByDefault)
+        spacingTable = try values.decodeIfPresent(IRTechSpacingTable.self, forKey: .spacingTable)
+        minArea = try values.decodeIfPresent(Double.self, forKey: .minArea)
+        minDensity = try values.decodeIfPresent(Double.self, forKey: .minDensity)
+        maxDensity = try values.decodeIfPresent(Double.self, forKey: .maxDensity)
+    }
+
 }

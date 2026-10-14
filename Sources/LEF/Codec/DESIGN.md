@@ -11,7 +11,7 @@ Parse and write supported standard declarations. Reject unsupported commands and
 numeric arity before a parser branch can discard input. Engines own capability
 selection and qualification.
 Statements are accepted only in contexts whose parser retains them. Unmodeled
-global controls, layer properties and obstruction via statements fail explicitly
+global controls and obstruction via statements fail explicitly
 until the standard schema and parser own their meaning. VIA header qualifiers
 end before the first body statement, with or without a header semicolon.
 
@@ -124,6 +124,27 @@ Names are unique per object type; missing semicolons, wrong nesting, unknown
 objects/types and unrepresentable numeric declarations fail. INTEGER uses exact
 Int64 lexical validation; REAL is finite Double. Writer and projection validate
 the same contract. Empty and absent definition lists have the same meaning.
-Layer PROPERTY assignments remain explicitly unsupported until their retained
-schema and actual process interpretation are implemented; declarations alone
-never enable a rule. Legacy serialized roots without definitions decode empty.
+Layer PROPERTY assignments retain their declared INTEGER, REAL or STRING type,
+source numeric spelling and value through writer, JSON and TechIR. Definitions
+must precede their use, match LAYER and the exact property name, and agree with
+the assigned type/range. One assignment per name is supported; repeats fail.
+STRING values require quotes; unescaped embedded quotes are unsupported.
+Legacy serialized layers without assignments decode empty.
+
+LEF58_TYPE requires a STRING declaration and exactly `TYPE <subtype> ;` within
+the string. ROUTING admits POLYROUTING; MASTERSLICE admits NWELL, PWELL,
+ABOVEDIEEDGE, BELOWDIEEDGE, DIFFUSION, TRIMPOLY, TRIMMETAL and REGION as
+specified by the [LEF 5.8 type rule](https://coriolis.lip6.fr/doc/lefdef/lefdefref/LEFSyntax.html).
+The layer's typed subtype is a checked semantic projection of this assignment;
+source assignment is authoritative and disagreement fails at writer/projection.
+Unknown subtype or wrong base layer fails. Other declared properties are retained
+without applying process rules. Process consumers must explicitly admit each
+assigned property and subtype; codec success never qualifies them. Unknown or
+unimplemented process applications must fail in consumers, rather than dropping
+retained facts. Legacy layers have no subtype.
+
+[LEFLayerPropertyTests](../../../Tests/LEFTests/LEFLayerPropertyTests.swift)
+owns assignment success/failure, exact values, subtype context, source/writer/
+JSON/TechIR preservation and legacy defaults. Real unchanged Sky130 prefixes
+through the pwell layer prove NWELL/PWELL intake; full source must still reject
+the next unsupported rule. Legacy serialized roots without definitions decode empty.

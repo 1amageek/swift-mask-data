@@ -31,6 +31,8 @@ The enum admits exactly one scalar or one complete X/Y pair. Serialization keeps
 that distinction. Pitch and offset are independent optional declarations; absent
 values remain absent. All values have local value ownership and no shared state.
 
+Layer properties and optional subtype use [TechnologyProperties](../TechnologyProperties/DESIGN.md). Retention grants no process-rule admission; legacy layers decode empty properties and absent subtype.
+
 ## Verification and Change Impact
 
 LEF reader/writer/TechIR round trips verify asymmetric axis values and offsets.

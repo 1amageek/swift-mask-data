@@ -59,9 +59,9 @@ struct LEFPropertyDefinitionTests {
         #expect(try JSONDecoder().decode(IRTechLibrary.self, from: JSONSerialization.data(withJSONObject: json)).propertyDefinitions.isEmpty)
     }
 
-    @Test func declarationDoesNotSilentlyEnableLayerRules() {
+    @Test func declarationDoesNotEnableUnknownLayerRules() {
         #expect(throws: LEFError.self) {
-            _ = try LEFLibraryReader.read(Data("VERSION 5.8 ; PROPERTYDEFINITIONS LAYER LEF58_TYPE STRING ; END PROPERTYDEFINITIONS LAYER nwell TYPE MASTERSLICE ; PROPERTY LEF58_TYPE \"TYPE NWELL ;\" ; END nwell END LIBRARY".utf8))
+            _ = try LEFLibraryReader.read(Data("VERSION 5.8 ; PROPERTYDEFINITIONS LAYER LEF58_TYPE STRING ; END PROPERTYDEFINITIONS LAYER nwell TYPE MASTERSLICE ; PROPERTY LEF58_TYPE \"TYPE UNKNOWN ;\" ; END nwell END LIBRARY".utf8))
         }
     }
 }
