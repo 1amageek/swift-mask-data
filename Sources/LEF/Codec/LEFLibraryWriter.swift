@@ -8,6 +8,11 @@ public enum LEFLibraryWriter {
         if let grid = doc.manufacturingGrid, !grid.isFinite || grid <= 0 {
             throw LEFError.invalidStructure("MANUFACTURINGGRID requires a finite positive value")
         }
+        try LEFStrictValidator.validate(doc.unitDeclarations)
+        try LEFUnitStatement.validateDatabase(doc.dbuPerMicron)
+        guard doc.hasDatabaseUnitsDeclaration || doc.dbuPerMicron == 100 else {
+            throw LEFError.invalidStructure("An implicit standalone LEF database precision must be 100")
+        }
         var lines: [String] = []
 
         lines.append("VERSION \(doc.version) ;")
@@ -21,7 +26,12 @@ public enum LEFLibraryWriter {
         }
 
         lines.append("UNITS")
-        lines.append("  DATABASE MICRONS \(formatNum(doc.dbuPerMicron)) ;")
+        for statement in LEFUnitStatement.all {
+            if let value = doc.unitDeclarations[keyPath: statement.keyPath] {
+                lines.append("  \(statement.command) \(statement.unit) \(formatNum(value)) ;")
+            }
+        }
+        if doc.hasDatabaseUnitsDeclaration { lines.append("  DATABASE MICRONS \(formatNum(doc.dbuPerMicron)) ;") }
         lines.append("END UNITS")
         lines.append("")
 

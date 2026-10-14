@@ -64,6 +64,28 @@ repeated and nested declarations fail. Absence stays absent, including legacy
 serialized documents. Retention does not imply a consumer enforces this grid;
 process geometry consumers must verify exact DBU conversion and legality.
 
+UNITS retains TIME NANOSECONDS, CAPACITANCE PICOFARADS, RESISTANCE OHMS,
+POWER MILLIWATTS, CURRENT MILLIAMPS, VOLTAGE VOLTS and FREQUENCY MEGAHERTZ
+precision declarations through [TechnologyUnits](../../TechIR/TechnologyUnits/DESIGN.md).
+Each requires its exact unit name and one finite positive factor. Source and writer
+validate the same declarations. Numeric layer/via quantities are not multiplied
+by these precision facts during parsing or library projection. UNITS must precede
+LAYER and cannot repeat; duplicate dimensions and wrong contexts fail.
+
+DATABASE MICRONS admits the standard factors 100, 200, 400, 800, 1000, 2000,
+4000, 8000, 10000 and 20000. The reader uses the standard 100 when omitted,
+including a missing UNITS block. Programmatic LEFDocument construction retains
+its existing explicit convenience default of 1000; its writer declares that value.
+The independent `hasDatabaseUnitsDeclaration` fact retains explicit versus
+omitted DATABASE through writer, JSON and TechIR projection. A standalone implicit
+record must retain resolution 100; writer rejects a contradictory programmatic
+record instead of silently declaring or rescaling it. An assembly owner may resolve
+implicit incremental views against its exact technology context. Legacy serialized
+documents retain their stored resolution as explicit rather than fabricating source
+absence. The
+[LEF 5.8 Units and Convert Factors specification](https://coriolis.lip6.fr/doc/lefdef/lefdefref/LEFSyntax.html)
+owns these rules. Consumers must separately check source/output precision compatibility.
+
 ## Verification and Change Impact
 
 [LEFReaderEdgeCaseTests](../../../Tests/LEFTests/LEFEdgeCaseTests.swift) owns
@@ -78,3 +100,6 @@ consumers must separately prove DBU conversion and actual geometric rule use.
 [LEFManufacturingGridTests](../../../Tests/LEFTests/LEFManufacturingGridTests.swift)
 verifies source/value/standard and JSON round trips, legacy absence, invalid
 numbers, duplicate declarations and illegal nested contexts.
+
+[LEFUnitTests](../../../Tests/LEFTests/LEFUnitTests.swift) owns all unit dimensions,
+wrong names/arity/numbers/context/duplicates/order, legacy and standard default semantics.

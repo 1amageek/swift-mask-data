@@ -11,7 +11,7 @@ public enum LEFLibraryReader {
 
         let tokens = try LEFTokenizer.tokenize(text)
         try LEFStrictValidator.validate(tokens)
-        var doc = LEFDocument()
+        var doc = LEFDocument(dbuPerMicron: 100, hasDatabaseUnitsDeclaration: false)
         var i = 0
 
         while i < tokens.count {
@@ -42,7 +42,7 @@ public enum LEFLibraryReader {
 
             case "UNITS":
                 i += 1
-                i = parseUnits(tokens, from: i, doc: &doc)
+                i = try parseUnits(tokens, from: i, doc: &doc)
 
             case "LAYER":
                 i += 1
@@ -112,7 +112,7 @@ public enum LEFLibraryReader {
 
     // MARK: - UNITS
 
-    private static func parseUnits(_ tokens: [String], from start: Int, doc: inout LEFDocument) -> Int {
+    private static func parseUnits(_ tokens: [String], from start: Int, doc: inout LEFDocument) throws -> Int {
         var i = start
         while i < tokens.count {
             let upper = tokens[i].uppercased()
@@ -121,21 +121,19 @@ public enum LEFLibraryReader {
                 if i < tokens.count && tokens[i].uppercased() == "UNITS" { i += 1 }
                 return i
             }
-            if upper == "DATABASE" {
-                i += 1
-                if i < tokens.count && tokens[i].uppercased() == "MICRONS" {
-                    i += 1
-                    if i < tokens.count, let val = Double(tokens[i]) {
-                        doc.dbuPerMicron = val
-                        i += 1
-                    }
-                }
-                i = skipSemicolon(tokens, i)
-            } else {
-                i += 1
+            guard i + 2 < tokens.count, let value = Double(tokens[i + 2]) else {
+                throw LEFError.missingValue(command: upper)
             }
+            if upper == "DATABASE" {
+                doc.dbuPerMicron = value
+                doc.hasDatabaseUnitsDeclaration = true
+            }
+            else if let statement = LEFUnitStatement.all.first(where: { $0.command == upper }) {
+                doc.unitDeclarations[keyPath: statement.keyPath] = value
+            } else { throw LEFError.unsupportedCommand(upper) }
+            i = skipSemicolon(tokens, i + 3)
         }
-        return i
+        throw LEFError.invalidStructure("unterminated UNITS")
     }
 
     // MARK: - LAYER

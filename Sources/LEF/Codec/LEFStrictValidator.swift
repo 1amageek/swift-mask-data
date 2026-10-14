@@ -1,4 +1,5 @@
 import Foundation
+import TechIR
 
 enum LEFStrictValidator {
     private struct Scope {
@@ -7,7 +8,7 @@ enum LEFStrictValidator {
         var statements: Set<String> = []
     }
 
-    private static let supportedStatements: Set<String> = [
+    private static let supportedStatements: Set<String> = Set([
         "VERSION", "BUSBITCHARS", "DIVIDERCHAR", "DATABASE", "TYPE", "DIRECTION",
         "PITCH", "WIDTH", "SPACING", "OFFSET", "RESISTANCE", "CAPACITANCE",
         "EDGECAPACITANCE", "THICKNESS", "MINWIDTH", "MAXWIDTH", "AREA", "ENCLOSURE",
@@ -18,7 +19,7 @@ enum LEFStrictValidator {
         "TAPERRULE", "LAYER", "RECT", "POLYGON", "PATH", "VIA", "CUTSIZE", "CUTSPACING",
         "ROWCOL", "VIARULE", "MASK", "MINIMUMDENSITY", "MAXIMUMDENSITY",
         "DENSITYCHECKWINDOW", "DENSITYCHECKSTEP"
-    ]
+    ]).union(LEFUnitStatement.all.map(\.command))
     private static let unsupportedStatements: Set<String> = [
         "PROPERTYDEFINITIONS", "NONDEFAULTRULE", "ANTENNAPARTIALMETALAREA",
         "ANTENNAPARTIALMETALSIDEAREA", "ANTENNAPARTIALCUTAREA", "ANTENNAMAXAREACAR",
@@ -39,7 +40,7 @@ enum LEFStrictValidator {
     // Match contexts implemented by the reader, so accepted statements cannot be skipped.
     private static let retainedStatementsByScope: [String: Set<String>] = [
         "LIBRARY": ["VERSION", "BUSBITCHARS", "DIVIDERCHAR", "PROPERTY", "MANUFACTURINGGRID"],
-        "UNITS": ["DATABASE"],
+        "UNITS": Set(["DATABASE"]).union(LEFUnitStatement.all.map(\.command)),
         "LAYER": ["TYPE", "DIRECTION", "PITCH", "WIDTH", "SPACING", "OFFSET", "RESISTANCE",
                   "CAPACITANCE", "EDGECAPACITANCE", "THICKNESS", "MINWIDTH", "MAXWIDTH", "AREA",
                   "ENCLOSURE", "SPACINGTABLE", "MINIMUMDENSITY", "MAXIMUMDENSITY",
@@ -56,6 +57,7 @@ enum LEFStrictValidator {
     static func validate(_ tokens: [String]) throws {
         var scopes: [Scope] = []
         var index = 0
+        var sawLayer = false
         var libraryEnded = false
         var libraryStatements: Set<String> = []
 
@@ -88,6 +90,8 @@ enum LEFStrictValidator {
             }
 
             if let opening = try openingScope(command: command, tokens: tokens, index: index, scopes: scopes) {
+                if command == "LAYER", scopes.isEmpty { sawLayer = true }
+                if command == "UNITS", sawLayer { throw LEFError.invalidStructure("UNITS must precede LAYER declarations") }
                 if command == "UNITS", !libraryStatements.insert(command).inserted {
                     throw LEFError.unsupportedCommand("repeated UNITS")
                 }
@@ -145,6 +149,14 @@ enum LEFStrictValidator {
         }
         guard tokens.isEmpty || libraryEnded else {
             throw LEFError.invalidStructure("END LIBRARY is missing")
+        }
+    }
+
+    static func validate(_ declarations: IRTechUnitDeclarations) throws {
+        for statement in LEFUnitStatement.all {
+            if let value = declarations[keyPath: statement.keyPath], !value.isFinite || value <= 0 {
+                throw LEFError.invalidNumber(command: statement.command, value: String(value))
+            }
         }
     }
 
@@ -230,6 +242,15 @@ enum LEFStrictValidator {
         guard !values.isEmpty || command == "FIXEDMASK" else {
             throw LEFError.missingValue(command: command)
         }
+        if scopeKind == "UNITS", command != "DATABASE" {
+            guard let statement = LEFUnitStatement.all.first(where: { $0.command == command }),
+                  values.count == 2, values[0].uppercased() == statement.unit else {
+                throw LEFError.invalidStructure("Invalid unit name or arity for \(command)")
+            }
+            try requirePositiveNumbers([values[1]], command: command)
+            return
+        }
+
         switch command {
         case "VERSION":
             guard values.count == 1 else { throw LEFError.missingValue(command: command) }
@@ -249,6 +270,8 @@ enum LEFStrictValidator {
                 throw LEFError.missingValue(command: command)
             }
             try requirePositiveNumbers([values[1]], command: command)
+            guard let database = Double(values[1]) else { throw LEFError.invalidNumber(command: command, value: values[1]) }
+            try LEFUnitStatement.validateDatabase(database)
         case "SIZE":
             guard values.count == 3, values[1].uppercased() == "BY" else {
                 throw LEFError.missingValue(command: command)

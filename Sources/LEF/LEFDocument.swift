@@ -1,4 +1,8 @@
+import TechIR
+
 public struct LEFDocument: Hashable, Sendable, Codable {
+    public var hasDatabaseUnitsDeclaration: Bool
+    public var unitDeclarations: IRTechUnitDeclarations
     public var version: String
     public var manufacturingGrid: Double?
     public var dbuPerMicron: Double
@@ -13,7 +17,9 @@ public struct LEFDocument: Hashable, Sendable, Codable {
     public init(version: String = "5.8", dbuPerMicron: Double = 1000,
                 layers: [LEFLayerDef] = [], vias: [LEFViaDef] = [], macros: [LEFMacroDef] = [],
                 sites: [LEFSiteDef] = [], properties: [LEFProperty] = [],
-                busbitChars: String? = nil, dividerChar: String? = nil, manufacturingGrid: Double? = nil) {
+                busbitChars: String? = nil, dividerChar: String? = nil, manufacturingGrid: Double? = nil, unitDeclarations: IRTechUnitDeclarations = .init(), hasDatabaseUnitsDeclaration: Bool = true) {
+        self.hasDatabaseUnitsDeclaration = hasDatabaseUnitsDeclaration
+        self.unitDeclarations = unitDeclarations
         self.manufacturingGrid = manufacturingGrid
         self.version = version
         self.dbuPerMicron = dbuPerMicron
@@ -25,4 +31,25 @@ public struct LEFDocument: Hashable, Sendable, Codable {
         self.busbitChars = busbitChars
         self.dividerChar = dividerChar
     }
+    private enum CodingKeys: String, CodingKey {
+        case hasDatabaseUnitsDeclaration
+        case version, manufacturingGrid, unitDeclarations, dbuPerMicron, layers, vias, macros, sites, properties, busbitChars, dividerChar
+    }
+
+    public init(from decoder: Decoder) throws {
+        let values = try decoder.container(keyedBy: CodingKeys.self)
+        hasDatabaseUnitsDeclaration = try values.decodeIfPresent(Bool.self, forKey: .hasDatabaseUnitsDeclaration) ?? true
+        unitDeclarations = try values.decodeIfPresent(IRTechUnitDeclarations.self, forKey: .unitDeclarations) ?? .init()
+        version = try values.decode(String.self, forKey: .version)
+        manufacturingGrid = try values.decodeIfPresent(Double.self, forKey: .manufacturingGrid)
+        dbuPerMicron = try values.decode(Double.self, forKey: .dbuPerMicron)
+        layers = try values.decode([LEFLayerDef].self, forKey: .layers)
+        vias = try values.decode([LEFViaDef].self, forKey: .vias)
+        macros = try values.decode([LEFMacroDef].self, forKey: .macros)
+        sites = try values.decode([LEFSiteDef].self, forKey: .sites)
+        properties = try values.decode([LEFProperty].self, forKey: .properties)
+        busbitChars = try values.decodeIfPresent(String.self, forKey: .busbitChars)
+        dividerChar = try values.decodeIfPresent(String.self, forKey: .dividerChar)
+    }
+
 }

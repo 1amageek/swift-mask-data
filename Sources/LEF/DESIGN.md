@@ -21,6 +21,7 @@ consumers. Generated labels are display data, not physical pin access shapes.
 | [GeometryConversion](GeometryConversion/DESIGN.md) | Child | Exact physical coordinates | LEF to LayoutIR conversion | Source geometry cannot be silently rounded |
 | [Codec](Codec/DESIGN.md) | Child | Strict reader/writer | Standard declarations | Unsupported arity fails rather than dropping values |
 | [PhysicalSchema](PhysicalSchema/DESIGN.md) | Child | Typed layers and PORT/OBS paths | Numeric layer and path semantics | Scalar and two-axis grids remain distinguishable; each path owns its width |
+| [TechnologyUnits](../TechIR/TechnologyUnits/DESIGN.md) | Depends on | IRTechUnitDeclarations | Retained precision facts | Codec validation and numerical interpretation have separate owners |
 | [PDKKit](../../../PDKKit/DESIGN.md) | Used by | LEFDocument and typed errors | Process-view inspection | Inventory success does not prove executable process semantics |
 
 ## Architecture
@@ -48,6 +49,10 @@ The optional document-level `manufacturingGrid` retains microns independently
 of database units. [Codec](Codec/DESIGN.md) owns source/writer validation and
 legacy serialization behavior. LEF/TechIR projection retains this field in both
 directions; consumers own exact process-grid enforcement.
+
+The document retains electrical precision declarations through
+[TechnologyUnits](../TechIR/TechnologyUnits/DESIGN.md); [Codec](Codec/DESIGN.md)
+owns valid spellings, numeric rules and standard omitted-database semantics.
 
 ## Verification and Change Impact
 
