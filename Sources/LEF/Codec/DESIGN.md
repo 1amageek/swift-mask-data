@@ -226,3 +226,43 @@ Writer and forward projection validate the same contexts, units and kind uniquen
 Reverse projection retains raw values for writer refusal rather than changing units.
 [LEFLayerCurrentDensityTests](../../../Tests/LEFTests/LEFLayerCurrentDensityTests.swift)
 owns behavioral success/failure and unchanged actual-source prefix/full refusal.
+
+
+## Minimum Enclosed Hole Area
+
+The supported profile of [LEF 5.8 MINENCLOSEDAREA](https://coriolis.lip6.fr/doc/lefdef/lefdefref/LEFSyntax.html#RoutingMinEnclosedArea)
+is one unqualified finite nonnegative scalar per ROUTING layer. It bounds the
+empty hole enclosed by metal, in square microns, independently of AREA's metal
+island limit. DATABASE precision never rescales it. The standard optional WIDTH
+condition applies when any enclosing wire is strictly wider than its threshold;
+this profile explicitly refuses WIDTH rather than turning it into an unconditional
+limit. Repeated unqualified declarations and all other variants are refused.
+
+LEFLayerDef.minimumEnclosedAreas retains raw area facts as an ordered array, empty
+when absent. A valid supported layer has zero or one element. The source-side
+array also preserves ambiguous duplicate facts arriving from the existing
+nonthrowing reverse projection, so writer validation refuses them instead of
+selecting the first. Legacy JSON without the array decodes empty. Invalid raw
+JSON remains inspectable and is refused by writer and forward projection.
+IRTechDesignRule.minEnclosedArea is the sole format-neutral authority for the
+supported unqualified law; no new island-area or layer-field copy is introduced.
+A hole-only layer produces a design rule. Reverse projection gathers all matching
+non-nil hole facts, including invalid values, into the retained source array.
+
+```mermaid
+flowchart LR
+  Source[MINENCLOSEDAREA scalar] --> Layer[LEFLayerDef.minimumEnclosedAreas]
+  Layer --> Rule[IRTechDesignRule.minEnclosedArea]
+  Rule --> Consumer[Hole geometry consumers]
+  Rule --> Reverse[All matching raw facts] --> Layer
+  Layer --> Writer[Validated source emission]
+```
+
+[LEF minimum enclosed area tests](../../../Tests/LEFTests/LEFMinimumEnclosedAreaTests.swift)
+own scalar source/writer/JSON/TechIR behavior, absence versus explicit zero,
+context/duplicate/WIDTH refusal and unchanged original three-corner probes.
+LayoutIO's IRTechLayoutConverter already maps the matching IR field to
+LayoutLayerRuleSet and LayoutDRCService compares merged polygon holes; Native
+ProcessGeometry does not yet apply this law. Consumer application and real-PDK
+manufacturing qualification remain separate work and are required before claiming
+that the retained hole law has been enforced.

@@ -56,3 +56,9 @@ its ON/OFF grammar; process consumers own its spacing interpretation.
 [TechIRTests](../../Tests/TechIRTests) verifies values and serialization.
 [LEFTests](../../Tests/LEFTests) verifies standard conversion. Consumers must
 update their axis selection when the public grid representation changes.
+
+
+`IRTechDesignRule.minEnclosedArea` is an optional unconditional minimum empty
+hole area in square microns, distinct from metal island `minArea`. Absence is
+nil, including legacy JSON. [LEF Codec](../LEF/Codec/DESIGN.md#minimum-enclosed-hole-area)
+owns the supported source profile and lossless reverse refusal boundary.

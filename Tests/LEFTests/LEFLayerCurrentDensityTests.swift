@@ -144,7 +144,7 @@ struct LEFLayerCurrentDensityTests {
             #expect(library.layers.map(\.currentDensityLimits) == document.layers.map(\.currentDensityLimits))
             #expect(LEFTechIRConverter.toLEFDocument(library).layers.map(\.currentDensityLimits) == document.layers.map(\.currentDensityLimits))
             #expect(try JSONDecoder().decode(IRTechLibrary.self, from: JSONEncoder().encode(library)) == library)
-            #expect(throws: LEFError.unsupportedCommand("MINENCLOSEDAREA")) { _ = try LEFLibraryReader.read(data) }
+            #expect(throws: LEFError.unsupportedCommand("VIARULE in LIBRARY")) { _ = try LEFLibraryReader.read(data) }
         }
     }
 }

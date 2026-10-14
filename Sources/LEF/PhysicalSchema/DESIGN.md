@@ -58,3 +58,8 @@ Unit-bearing scalar current-density arrays use [TechnologyCurrentDensity](../../
 
 LEF reader/writer and TechIR conversion tests own grid preservation. Native
 consumers must validate process mapping and choose an axis explicitly.
+
+
+Minimum enclosed hole-area raw facts use `minimumEnclosedAreas`, empty when absent.
+[Codec](../Codec/DESIGN.md#minimum-enclosed-hole-area) owns the supported profile,
+projection authority and validation. Values remain square microns.

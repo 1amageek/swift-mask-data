@@ -22,6 +22,8 @@ public struct LEFLayerDef: Hashable, Sendable, Codable {
     public var minwidth: Double?
     public var maxwidth: Double?
     public var area: Double?
+    /// Raw unconditional minimum hole areas in square microns; supported source has at most one.
+    public var minimumEnclosedAreas: [Double]
     public var enclosures: [IRTechLayerEnclosure]
 
     /// Legacy view for one unqualified rule; directional and alternative rules require enclosures.
@@ -75,7 +77,9 @@ public struct LEFLayerDef: Hashable, Sendable, Codable {
                 antennaStatements: [IRTechAntennaStatement] = [],
                 enclosures: [IRTechLayerEnclosure] = [],
                 cutResistanceOhms: Double? = nil,
-                currentDensityLimits: [IRTechCurrentDensityLimit] = []) {
+                currentDensityLimits: [IRTechCurrentDensityLimit] = [],
+                minimumEnclosedAreas: [Double] = []) {
+        self.minimumEnclosedAreas = minimumEnclosedAreas
         self.currentDensityLimits = currentDensityLimits
         self.antennaStatements = antennaStatements
         self.properties = properties
@@ -106,11 +110,12 @@ public struct LEFLayerDef: Hashable, Sendable, Codable {
     private enum LegacyCodingKeys: String, CodingKey { case enclosure }
 
     private enum CodingKeys: String, CodingKey {
-        case antennaStatements, currentDensityLimits, properties, subtype, name, type, direction, pitch, width, spacing, offset, resistance, cutResistanceOhms, capacitance, edgeCapacitance, thickness, minwidth, maxwidth, area, enclosures, spacingTable, minimumDensity, maximumDensity, densityCheckWindow, densityCheckStep
+        case minimumEnclosedAreas, antennaStatements, currentDensityLimits, properties, subtype, name, type, direction, pitch, width, spacing, offset, resistance, cutResistanceOhms, capacitance, edgeCapacitance, thickness, minwidth, maxwidth, area, enclosures, spacingTable, minimumDensity, maximumDensity, densityCheckWindow, densityCheckStep
     }
 
     public init(from decoder: any Decoder) throws {
         let values = try decoder.container(keyedBy: CodingKeys.self)
+        minimumEnclosedAreas = try values.decodeIfPresent([Double].self, forKey: .minimumEnclosedAreas) ?? []
         currentDensityLimits = try values.decodeIfPresent([IRTechCurrentDensityLimit].self, forKey: .currentDensityLimits) ?? []
         antennaStatements = try values.decodeIfPresent([IRTechAntennaStatement].self, forKey: .antennaStatements) ?? []
         properties = try values.decodeIfPresent([IRTechPropertyAssignment].self, forKey: .properties) ?? []

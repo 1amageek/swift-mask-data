@@ -64,7 +64,7 @@ All declarations are owned Sendable/Codable values without shared mutable state.
 verifies all kinds/units, source/writer/JSON/TechIR, absence, precision independence,
 wrong contexts/units/duplicates and unsupported tables. Unchanged actual PDK
 prefixes through END mcon and separately extracted exact met1 scalar statements
-prove retention only. The met1 MINENCLOSEDAREA rule remains refused; fragments
+prove retention only. At the current-density sprint boundary, met1 MINENCLOSEDAREA was refused; fragments
 do not establish full met1 intake. Full originals must explicitly identify their next
 unsupported grammar. Electrical consumers must reconcile source/profile units
 and verify actual electrical conditions before using these limits for qualification.

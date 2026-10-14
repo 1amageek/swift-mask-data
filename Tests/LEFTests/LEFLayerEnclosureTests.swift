@@ -126,7 +126,7 @@ struct LEFLayerEnclosureTests {
             #expect(library.layers.first(where: { $0.name == "mcon" })?.enclosures == layer.enclosures)
             #expect(LEFTechIRConverter.toLEFDocument(library).layers.first(where: { $0.name == "mcon" })?.enclosures == layer.enclosures)
             #expect(try JSONDecoder().decode(IRTechLibrary.self, from: JSONEncoder().encode(library)) == library)
-            #expect(throws: LEFError.unsupportedCommand("MINENCLOSEDAREA")) { _ = try LEFLibraryReader.read(data) }
+            #expect(throws: LEFError.unsupportedCommand("VIARULE in LIBRARY")) { _ = try LEFLibraryReader.read(data) }
         }
     }
 }

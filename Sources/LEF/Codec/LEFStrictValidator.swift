@@ -11,7 +11,7 @@ enum LEFStrictValidator {
     private static let supportedStatements: Set<String> = Set([
         "VERSION", "BUSBITCHARS", "DIVIDERCHAR", "DATABASE", "TYPE", "DIRECTION",
         "PITCH", "WIDTH", "SPACING", "OFFSET", "RESISTANCE", "CAPACITANCE",
-        "EDGECAPACITANCE", "THICKNESS", "MINWIDTH", "MAXWIDTH", "AREA", "ENCLOSURE",
+        "EDGECAPACITANCE", "THICKNESS", "MINWIDTH", "MAXWIDTH", "AREA", "MINENCLOSEDAREA", "ENCLOSURE",
         "SPACINGTABLE", "PARALLELRUNLENGTH", "PROPERTY", "DEFAULTCAP", "MINFEATURE",
         "MANUFACTURINGGRID", "NAMESCASESENSITIVE", "CLEARANCEMEASURE", "USEMINSPACING",
         "CLASS", "SYMMETRY", "SIZE", "ORIGIN", "FOREIGN", "SITE", "FIXEDMASK", "SOURCE",
@@ -45,7 +45,7 @@ enum LEFStrictValidator {
         "LIBRARY": ["VERSION", "BUSBITCHARS", "DIVIDERCHAR", "PROPERTY", "MANUFACTURINGGRID", "USEMINSPACING"],
         "UNITS": Set(["DATABASE"]).union(LEFUnitStatement.all.map(\.command)),
         "LAYER": ["TYPE", "DIRECTION", "PITCH", "WIDTH", "SPACING", "OFFSET", "RESISTANCE",
-                  "CAPACITANCE", "EDGECAPACITANCE", "THICKNESS", "MINWIDTH", "MAXWIDTH", "AREA",
+                  "CAPACITANCE", "EDGECAPACITANCE", "THICKNESS", "MINWIDTH", "MAXWIDTH", "AREA", "MINENCLOSEDAREA",
                   "ENCLOSURE", "SPACINGTABLE", "MINIMUMDENSITY", "MAXIMUMDENSITY",
                   "DENSITYCHECKWINDOW", "DENSITYCHECKSTEP", "PROPERTY", "ANTENNAMODEL",
                   "ANTENNADIFFAREARATIO", "ANTENNADIFFSIDEAREARATIO", "DCCURRENTDENSITY", "ACCURRENTDENSITY"],
@@ -131,6 +131,15 @@ enum LEFStrictValidator {
                 index = parsed.next
                 continue
             }
+            if scopeKind == "LAYER", command == "MINENCLOSEDAREA" {
+                let parsed = try LEFMinimumEnclosedAreaCodec.read(tokens, from: index)
+                guard let scopeIndex = scopes.indices.last,
+                      scopes[scopeIndex].statements.insert(command).inserted else {
+                    throw LEFError.unsupportedCommand("repeated MINENCLOSEDAREA in LAYER")
+                }
+                index = parsed.next
+                continue
+            }
             if scopeKind == "LAYER", command == "ENCLOSURE" {
                 index = try LEFLayerEnclosureCodec.read(tokens, from: index).next
                 continue
@@ -194,6 +203,7 @@ enum LEFStrictValidator {
         try LEFLayerEnclosureCodec.validate(layer.enclosures, layerType: layer.type)
         try LEFLayerResistanceCodec.validate(layer)
         try LEFCurrentDensityCodec.validate(layer)
+        try LEFMinimumEnclosedAreaCodec.validate(layer)
         if let table = layer.spacingTable {
             guard layer.spacing == nil else {
                 throw LEFError.invalidStructure("Unqualified SPACING cannot coexist with SPACINGTABLE")
@@ -324,7 +334,7 @@ enum LEFStrictValidator {
                 throw LEFError.invalidStructure("WIDTH requires one value outside a spacing table")
             }
             try requireNumbers(values, command: command)
-        case "SPACING", "EDGECAPACITANCE", "THICKNESS", "MINWIDTH", "MAXWIDTH", "AREA",
+        case "SPACING", "EDGECAPACITANCE", "THICKNESS", "MINWIDTH", "MAXWIDTH", "AREA", "MINENCLOSEDAREA",
              "ANTENNADIFFAREA", "ANTENNAGATEAREA", "MANUFACTURINGGRID":
             guard values.count == 1 else {
                 throw LEFError.invalidStructure("\(command) requires one supported scalar value")

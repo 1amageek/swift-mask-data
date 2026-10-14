@@ -165,6 +165,7 @@ public enum LEFLibraryReader {
         var minwidth: Double?
         var maxwidth: Double?
         var area: Double?
+        var minimumEnclosedAreas: [Double] = []
         var enclosures: [IRTechLayerEnclosure] = []
         var spacingTable: LEFSpacingTable?
         var minimumDensity: Double?
@@ -195,7 +196,7 @@ public enum LEFLibraryReader {
                                     cutResistanceOhms: cutResistanceOhms,
                                     currentDensityLimits: try currentDensityStatements.map {
                                         try LEFCurrentDensityCodec.makeLimit(kind: $0.kind, value: $0.value, layerType: type)
-                                    }), i)
+                                    }, minimumEnclosedAreas: minimumEnclosedAreas), i)
             }
 
             if LEFCurrentDensityCodec.commands.contains(upper) {
@@ -313,6 +314,10 @@ public enum LEFLibraryReader {
                     i += 1
                 }
                 i = skipSemicolon(tokens, i)
+            case "MINENCLOSEDAREA":
+                let parsed = try LEFMinimumEnclosedAreaCodec.read(tokens, from: i)
+                minimumEnclosedAreas.append(parsed.area)
+                i = parsed.next
             case "ENCLOSURE":
                 let parsed = try LEFLayerEnclosureCodec.read(tokens, from: i)
                 enclosures.append(parsed.enclosure)
@@ -374,7 +379,7 @@ public enum LEFLibraryReader {
                             cutResistanceOhms: cutResistanceOhms,
                             currentDensityLimits: try currentDensityStatements.map {
                                 try LEFCurrentDensityCodec.makeLimit(kind: $0.kind, value: $0.value, layerType: type)
-                            }), i)
+                            }, minimumEnclosedAreas: minimumEnclosedAreas), i)
     }
 
     private static func validatedDouble(_ token: String, command: String) throws -> Double {

@@ -19,11 +19,12 @@ public enum LEFTechIRConverter {
             try LEFLayerEnclosureCodec.validate(lefLayer.enclosures, layerType: lefLayer.type)
             try LEFLayerResistanceCodec.validate(lefLayer)
             try LEFCurrentDensityCodec.validate(lefLayer)
+            try LEFMinimumEnclosedAreaCodec.validate(lefLayer)
             try LEFLayerPropertyCodec.validate(lefLayer, definitions: doc.propertyDefinitions)
             layers.append(try convertLayer(lefLayer))
 
             let rule = extractDesignRule(from: lefLayer)
-            if rule.minWidth != nil || rule.minSpacing != nil || rule.minArea != nil {
+            if rule.minWidth != nil || rule.minSpacing != nil || rule.minArea != nil || rule.minEnclosedArea != nil {
                 designRules.append(rule)
             }
         }
@@ -110,7 +111,8 @@ public enum LEFTechIRConverter {
             layerName: lef.name,
             minWidth: lef.minwidth ?? lef.width,
             minSpacing: lef.spacing,
-            minArea: lef.area
+            minArea: lef.area,
+            minEnclosedArea: lef.minimumEnclosedAreas.first
         )
     }
 
@@ -169,7 +171,8 @@ public enum LEFTechIRConverter {
             antennaStatements: ir.antennaStatements,
             enclosures: ir.enclosures,
             cutResistanceOhms: ir.cutResistanceOhms,
-            currentDensityLimits: ir.currentDensityLimits
+            currentDensityLimits: ir.currentDensityLimits,
+            minimumEnclosedAreas: rules.compactMap { $0.layerName == ir.name ? $0.minEnclosedArea : nil }
         )
     }
 
