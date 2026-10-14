@@ -210,3 +210,19 @@ per-cut resistance. Full originals must still refuse the following unsupported
 current-density declaration. Native/layout consumers must explicitly admit or
 refuse the new cut quantity before dependency adoption; codec retention does not
 establish electrical extraction or physical signoff.
+
+
+## Scalar Layer Current Density
+
+DCCURRENTDENSITY AVERAGE and ACCURRENTDENSITY PEAK/AVERAGE/RMS accept exactly
+one finite nonnegative scalar in CUT or ROUTING layers. Each kind occurs at most
+once in a layer; different kinds are independent and retain source ordering.
+[TechnologyCurrentDensity](../../TechIR/TechnologyCurrentDensity/DESIGN.md)
+owns unit authority and the electrical interpretation boundary. CUT values retain
+mA per square micron, ROUTING values mA per micron, without CURRENT precision
+rescaling. Source comments do not redefine those units. FREQUENCY/WIDTH/CUTAREA/
+TABLEENTRIES forms are explicit unsupported failures; no partial table is accepted.
+Writer and forward projection validate the same contexts, units and kind uniqueness.
+Reverse projection retains raw values for writer refusal rather than changing units.
+[LEFLayerCurrentDensityTests](../../../Tests/LEFTests/LEFLayerCurrentDensityTests.swift)
+owns behavioral success/failure and unchanged actual-source prefix/full refusal.

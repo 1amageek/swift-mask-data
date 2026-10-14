@@ -19,7 +19,7 @@ enum LEFStrictValidator {
         "TAPERRULE", "LAYER", "RECT", "POLYGON", "PATH", "VIA", "CUTSIZE", "CUTSPACING",
         "ROWCOL", "VIARULE", "MASK", "MINIMUMDENSITY", "MAXIMUMDENSITY",
         "DENSITYCHECKWINDOW", "DENSITYCHECKSTEP"
-    ]).union(LEFUnitStatement.all.map(\.command)).union(LEFAntennaCodec.commands)
+    ]).union(LEFUnitStatement.all.map(\.command)).union(LEFAntennaCodec.commands).union(LEFCurrentDensityCodec.commands)
     // FIXME(INCOMPLETE_IMPLEMENTATION): Other layer antenna laws are not retained.
     // LEFLibraryReader refuses these commands during preflight; typed source/writer/
     // projection coverage and downstream rule admission are required before support.
@@ -48,7 +48,7 @@ enum LEFStrictValidator {
                   "CAPACITANCE", "EDGECAPACITANCE", "THICKNESS", "MINWIDTH", "MAXWIDTH", "AREA",
                   "ENCLOSURE", "SPACINGTABLE", "MINIMUMDENSITY", "MAXIMUMDENSITY",
                   "DENSITYCHECKWINDOW", "DENSITYCHECKSTEP", "PROPERTY", "ANTENNAMODEL",
-                  "ANTENNADIFFAREARATIO", "ANTENNADIFFSIDEAREARATIO"],
+                  "ANTENNADIFFAREARATIO", "ANTENNADIFFSIDEAREARATIO", "DCCURRENTDENSITY", "ACCURRENTDENSITY"],
         "VIA": ["LAYER", "RECT", "POLYGON", "VIARULE", "CUTSIZE", "CUTSPACING", "ENCLOSURE",
                 "ROWCOL", "RESISTANCE"],
         "SITE": ["CLASS", "SYMMETRY", "SIZE"],
@@ -122,6 +122,15 @@ enum LEFStrictValidator {
             guard retainedStatementsByScope[scopeKind]?.contains(command) == true else {
                 throw LEFError.unsupportedCommand("\(command) in \(scopeKind)")
             }
+            if scopeKind == "LAYER", LEFCurrentDensityCodec.commands.contains(command) {
+                let parsed = try LEFCurrentDensityCodec.read(tokens, from: index)
+                guard let scopeIndex = scopes.indices.last,
+                      scopes[scopeIndex].statements.insert("CURRENTDENSITY:" + parsed.kind.rawValue).inserted else {
+                    throw LEFError.unsupportedCommand("repeated \(command) \(parsed.kind.rawValue) in LAYER")
+                }
+                index = parsed.next
+                continue
+            }
             if scopeKind == "LAYER", command == "ENCLOSURE" {
                 index = try LEFLayerEnclosureCodec.read(tokens, from: index).next
                 continue
@@ -184,6 +193,7 @@ enum LEFStrictValidator {
         try LEFAntennaCodec.validate(layer.antennaStatements, layerType: layer.type)
         try LEFLayerEnclosureCodec.validate(layer.enclosures, layerType: layer.type)
         try LEFLayerResistanceCodec.validate(layer)
+        try LEFCurrentDensityCodec.validate(layer)
         if let table = layer.spacingTable {
             guard layer.spacing == nil else {
                 throw LEFError.invalidStructure("Unqualified SPACING cannot coexist with SPACINGTABLE")

@@ -44,6 +44,8 @@ contexts and refuse contradictory simultaneous quantities. Missing legacy cut
 resistance decodes absent; existing resistance is never recast into a cut value.
 No UNITS precision factor rescales these physical quantities during projection.
 
+Unit-bearing scalar current-density arrays use [TechnologyCurrentDensity](../TechnologyCurrentDensity/DESIGN.md); electrical signoff owns their evaluation independently of geometric legality.
+
 ## Verification and Change Impact
 
 LEF reader/writer/TechIR round trips verify asymmetric axis values and offsets.

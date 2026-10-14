@@ -18,6 +18,7 @@ public enum LEFTechIRConverter {
             try LEFAntennaCodec.validate(lefLayer.antennaStatements, layerType: lefLayer.type)
             try LEFLayerEnclosureCodec.validate(lefLayer.enclosures, layerType: lefLayer.type)
             try LEFLayerResistanceCodec.validate(lefLayer)
+            try LEFCurrentDensityCodec.validate(lefLayer)
             try LEFLayerPropertyCodec.validate(lefLayer, definitions: doc.propertyDefinitions)
             layers.append(try convertLayer(lefLayer))
 
@@ -99,7 +100,8 @@ public enum LEFTechIRConverter {
             subtype: lef.subtype,
             antennaStatements: lef.antennaStatements,
             enclosures: lef.enclosures,
-            cutResistanceOhms: lef.cutResistanceOhms
+            cutResistanceOhms: lef.cutResistanceOhms,
+            currentDensityLimits: lef.currentDensityLimits
         )
     }
 
@@ -166,7 +168,8 @@ public enum LEFTechIRConverter {
             subtype: ir.subtype,
             antennaStatements: ir.antennaStatements,
             enclosures: ir.enclosures,
-            cutResistanceOhms: ir.cutResistanceOhms
+            cutResistanceOhms: ir.cutResistanceOhms,
+            currentDensityLimits: ir.currentDensityLimits
         )
     }
 

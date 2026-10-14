@@ -64,6 +64,8 @@ Ordered layer antenna declarations use [TechnologyAntenna](../TechIR/TechnologyA
 
 Layer electrical resistance keeps sheet ohms/square distinct from cut ohms through [PhysicalSchema](PhysicalSchema/DESIGN.md) and [TechnologyGrid](../TechIR/TechnologyGrid/DESIGN.md).
 
+[TechnologyCurrentDensity](../TechIR/TechnologyCurrentDensity/DESIGN.md) retains standard scalar electrical limits; source/provider reconciliation belongs to electrical signoff rather than geometric placement/routing.
+
 ## Verification and Change Impact
 
 [LEFTests](../../Tests/LEFTests) owns parser, conversion and error behavior.

@@ -158,6 +158,7 @@ public enum LEFLibraryReader {
         var offset: IRTechAxisValue?
         var resistance: Double?
         var cutResistanceOhms: Double?
+        var currentDensityStatements: [(kind: IRTechCurrentDensityLimit.Kind, value: Double)] = []
         var capacitance: Double?
         var edgeCapacitance: Double?
         var thickness: Double?
@@ -191,7 +192,17 @@ public enum LEFLibraryReader {
                                     densityCheckStep: densityCheckStep, properties: properties,
                                     subtype: try LEFLayerPropertyCodec.subtype(properties, type: type),
                                     antennaStatements: antennaStatements, enclosures: enclosures,
-                                    cutResistanceOhms: cutResistanceOhms), i)
+                                    cutResistanceOhms: cutResistanceOhms,
+                                    currentDensityLimits: try currentDensityStatements.map {
+                                        try LEFCurrentDensityCodec.makeLimit(kind: $0.kind, value: $0.value, layerType: type)
+                                    }), i)
+            }
+
+            if LEFCurrentDensityCodec.commands.contains(upper) {
+                let parsed = try LEFCurrentDensityCodec.read(tokens, from: i)
+                currentDensityStatements.append((parsed.kind, parsed.value))
+                i = parsed.next
+                continue
             }
 
             if LEFAntennaCodec.commands.contains(upper) {
@@ -360,7 +371,10 @@ public enum LEFLibraryReader {
                             densityCheckStep: densityCheckStep, properties: properties,
                             subtype: try LEFLayerPropertyCodec.subtype(properties, type: type),
                             antennaStatements: antennaStatements, enclosures: enclosures,
-                            cutResistanceOhms: cutResistanceOhms), i)
+                            cutResistanceOhms: cutResistanceOhms,
+                            currentDensityLimits: try currentDensityStatements.map {
+                                try LEFCurrentDensityCodec.makeLimit(kind: $0.kind, value: $0.value, layerType: type)
+                            }), i)
     }
 
     private static func validatedDouble(_ token: String, command: String) throws -> Double {

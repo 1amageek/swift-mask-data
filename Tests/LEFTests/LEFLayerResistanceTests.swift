@@ -118,7 +118,7 @@ struct LEFLayerResistanceTests {
             #expect(library.layers.first(where: { $0.name == "mcon" })?.cutResistanceOhms == expected)
             #expect(LEFTechIRConverter.toLEFDocument(library).layers.first(where: { $0.name == "mcon" })?.cutResistanceOhms == expected)
             #expect(try JSONDecoder().decode(IRTechLibrary.self, from: JSONEncoder().encode(library)) == library)
-            #expect(throws: LEFError.unsupportedCommand("DCCURRENTDENSITY")) { _ = try LEFLibraryReader.read(data) }
+            #expect(throws: LEFError.unsupportedCommand("MINENCLOSEDAREA")) { _ = try LEFLibraryReader.read(data) }
         }
     }
 }

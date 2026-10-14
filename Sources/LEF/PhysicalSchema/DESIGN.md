@@ -52,6 +52,8 @@ quantity is a total-via resistance. These optional values have disjoint layer
 contexts and cannot coexist. Legacy resistance JSON is never reinterpreted as a
 cut quantity. [Codec](../Codec/DESIGN.md) owns source validation and spelling.
 
+Unit-bearing scalar current-density arrays use [TechnologyCurrentDensity](../../TechIR/TechnologyCurrentDensity/DESIGN.md); electrical signoff owns their evaluation independently of geometric legality.
+
 ## Verification and Change Impact
 
 LEF reader/writer and TechIR conversion tests own grid preservation. Native

@@ -1,6 +1,7 @@
 import TechIR
 
 public struct LEFLayerDef: Hashable, Sendable, Codable {
+    public var currentDensityLimits: [IRTechCurrentDensityLimit]
     public var antennaStatements: [IRTechAntennaStatement]
     public var properties: [IRTechPropertyAssignment]
     public var subtype: IRTechLayerSubtype?
@@ -73,7 +74,9 @@ public struct LEFLayerDef: Hashable, Sendable, Codable {
                 properties: [IRTechPropertyAssignment] = [], subtype: IRTechLayerSubtype? = nil,
                 antennaStatements: [IRTechAntennaStatement] = [],
                 enclosures: [IRTechLayerEnclosure] = [],
-                cutResistanceOhms: Double? = nil) {
+                cutResistanceOhms: Double? = nil,
+                currentDensityLimits: [IRTechCurrentDensityLimit] = []) {
+        self.currentDensityLimits = currentDensityLimits
         self.antennaStatements = antennaStatements
         self.properties = properties
         self.subtype = subtype
@@ -103,11 +106,12 @@ public struct LEFLayerDef: Hashable, Sendable, Codable {
     private enum LegacyCodingKeys: String, CodingKey { case enclosure }
 
     private enum CodingKeys: String, CodingKey {
-        case antennaStatements, properties, subtype, name, type, direction, pitch, width, spacing, offset, resistance, cutResistanceOhms, capacitance, edgeCapacitance, thickness, minwidth, maxwidth, area, enclosures, spacingTable, minimumDensity, maximumDensity, densityCheckWindow, densityCheckStep
+        case antennaStatements, currentDensityLimits, properties, subtype, name, type, direction, pitch, width, spacing, offset, resistance, cutResistanceOhms, capacitance, edgeCapacitance, thickness, minwidth, maxwidth, area, enclosures, spacingTable, minimumDensity, maximumDensity, densityCheckWindow, densityCheckStep
     }
 
     public init(from decoder: any Decoder) throws {
         let values = try decoder.container(keyedBy: CodingKeys.self)
+        currentDensityLimits = try values.decodeIfPresent([IRTechCurrentDensityLimit].self, forKey: .currentDensityLimits) ?? []
         antennaStatements = try values.decodeIfPresent([IRTechAntennaStatement].self, forKey: .antennaStatements) ?? []
         properties = try values.decodeIfPresent([IRTechPropertyAssignment].self, forKey: .properties) ?? []
         subtype = try values.decodeIfPresent(IRTechLayerSubtype.self, forKey: .subtype)
