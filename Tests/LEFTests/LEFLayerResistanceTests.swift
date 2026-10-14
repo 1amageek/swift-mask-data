@@ -99,7 +99,7 @@ struct LEFLayerResistanceTests {
     }
 
     @Test(.enabled(if: ProcessInfo.processInfo.environment["LEF_REAL_TECHLEF_DIRECTORY"] != nil))
-    func unchangedActualSourcePrefixAndNextRefusal() throws {
+    func unchangedActualSourcePrefixAndFullSourceFacts() throws {
         let directory = try #require(ProcessInfo.processInfo.environment["LEF_REAL_TECHLEF_DIRECTORY"])
         for (corner, expected) in [("nom", 9.3), ("min", 1.6), ("max", 23.0)] {
             let url = URL(fileURLWithPath: directory).appendingPathComponent("sky130_fd_sc_hd__\(corner).tlef")
@@ -118,7 +118,7 @@ struct LEFLayerResistanceTests {
             #expect(library.layers.first(where: { $0.name == "mcon" })?.cutResistanceOhms == expected)
             #expect(LEFTechIRConverter.toLEFDocument(library).layers.first(where: { $0.name == "mcon" })?.cutResistanceOhms == expected)
             #expect(try JSONDecoder().decode(IRTechLibrary.self, from: JSONEncoder().encode(library)) == library)
-            #expect(throws: LEFError.unsupportedCommand("VIARULE in LIBRARY")) { _ = try LEFLibraryReader.read(data) }
+            #expect(try LEFLibraryReader.read(data).viaGenerationRules.count == 25)
         }
     }
 }

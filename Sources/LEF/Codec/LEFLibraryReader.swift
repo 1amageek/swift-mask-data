@@ -60,8 +60,9 @@ public enum LEFLibraryReader {
                 i = next
 
             case "VIARULE":
-                i += 1
-                i = skipToEnd(tokens, from: i)
+                let parsed = try LEFViaGenerationCodec.read(tokens, from: i)
+                doc.viaGenerationRules.append(parsed.rule)
+                i = parsed.next
 
             case "SITE":
                 i += 1
@@ -115,6 +116,7 @@ public enum LEFLibraryReader {
             }
         }
 
+        try LEFViaGenerationCodec.validate(doc.viaGenerationRules, layers: doc.layers)
         return doc
     }
 

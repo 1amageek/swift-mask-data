@@ -146,8 +146,9 @@ retained facts. Legacy layers have no subtype.
 [LEFLayerPropertyTests](../../../Tests/LEFTests/LEFLayerPropertyTests.swift)
 owns assignment success/failure, exact values, subtype context, source/writer/
 JSON/TechIR preservation and legacy defaults. Real unchanged Sky130 prefixes
-through the pwell layer prove NWELL/PWELL intake; full source must still reject
-the next unsupported rule. Legacy serialized roots without definitions decode empty.
+through the pwell layer prove NWELL/PWELL intake. Full-source outcomes belong to
+[Via Generation Formulas](#via-generation-formulas). Legacy serialized roots
+without definitions decode empty.
 
 
 ## Layer Antenna Declarations
@@ -166,7 +167,8 @@ qualified ENCLOSURE is not enabled by antenna retention.
 [LEFLayerAntennaTests](../../../Tests/LEFTests/LEFLayerAntennaTests.swift)
 owns behavioral success/failure, source/writer/JSON/TechIR, scope/repetition and
 legacy absence. Unchanged Sky130 nom/min/max prefixes through END li1 exercise
-actual source PWL; full originals fail at the following qualified enclosure.
+actual source PWL. Full-source outcomes belong to
+[Via Generation Formulas](#via-generation-formulas).
 
 
 ## Layer Enclosure Declarations
@@ -180,9 +182,9 @@ subset; reverse projection preserves raw facts for writer validation.
 Qualified declarations are not flattened to a scalar enclosure or an unqualified
 legacy view. The VIA four-value ENCLOSURE grammar remains unchanged.
 [LEFLayerEnclosureTests](../../../Tests/LEFTests/LEFLayerEnclosureTests.swift)
-owns behavioral evidence and unchanged Sky130 prefix intake. Full original source
-must fail at the next unsupported statement; partial codec intake is not physical
-process qualification.
+owns behavioral evidence and unchanged Sky130 prefix intake. Full-source outcomes
+belong to [Via Generation Formulas](#via-generation-formulas); codec intake is not
+physical process qualification.
 
 
 ## Layer Resistance Quantities
@@ -206,8 +208,8 @@ projection retains invalid raw facts for writer refusal.
 [LEFLayerResistanceTests](../../../Tests/LEFTests/LEFLayerResistanceTests.swift)
 owns source/writer/JSON/TechIR success/failure, distinct units and legacy behavior.
 Unchanged Sky130 prefixes through the mcon diffusion antenna rule retain actual
-per-cut resistance. Full originals must still refuse the following unsupported
-current-density declaration. Native/layout consumers must explicitly admit or
+per-cut resistance. Full-source outcomes belong to
+[Via Generation Formulas](#via-generation-formulas). Native/layout consumers must explicitly admit or
 refuse the new cut quantity before dependency adoption; codec retention does not
 establish electrical extraction or physical signoff.
 
@@ -266,3 +268,38 @@ LayoutLayerRuleSet and LayoutDRCService compares merged polygon holes; Native
 ProcessGeometry does not yet apply this law. Consumer application and real-PDK
 manufacturing qualification remain separate work and are required before claiming
 that the retained hole law has been enforced.
+
+
+## Via Generation Formulas
+
+The supported [LEF 5.8 Via Rule Generate](https://coriolis.lip6.fr/doc/lefdef/lefdefref/LEFSyntax.html#ViaRuleGenerate)
+profile retains GENERATE, exactly two routing LAYER/ENCLOSURE records followed
+by one cut LAYER with RECT and SPACING x BY y. The shared value contract belongs
+to [TechnologyViaGeneration](../../TechIR/TechnologyViaGeneration/DESIGN.md).
+Strict preflight parses the whole block and matched END; the reader never skips
+an accepted rule. No routing preference, via dimensions or cut count are inferred.
+
+Non-GENERATE, DEFAULT, WIDTH, RESISTANCE, PROPERTY and obsolete direction forms
+fail explicitly rather than losing selectors or optional electrical facts. A
+valid supported rule references exactly two unambiguous ROUTING declarations and
+one CUT declaration. Duplicate rule names, duplicate layer names within the rule,
+wrong arity/context, invalid coordinates, nonpositive spacing and reserved DEFAULT
+names fail. Writer and forward projection apply the same rule validation; the
+nonthrowing reverse projection retains every raw rule for writer refusal.
+
+`LEFDocument.viaGenerationRules` and `IRTechLibrary.viaGenerationRules` share the
+same ordered records, empty in legacy JSON. Existing instantiated VIA handling is
+unchanged. In particular, the presence of a formula never materializes an implicit
+VIA or rewrites an existing VIA's geometry. Source/writer/JSON/IR tests and raw
+three-corner proofs belong to
+[LEFViaGenerationRuleTests](../../../Tests/LEFTests/LEFViaGenerationRuleTests.swift).
+Consumer capability gates and real geometric generation are required separately
+before adopting this contract into Native or Layout process applications.
+
+
+Unchanged Sky130 nom/min/max full technology LEFs each accept 25 retained formulas
+and 25 explicit fixed VIAs under this profile. Prefixes through the first formula
+and full source round-trip through writer and JSON; formula facts also round-trip
+through TechIR. No next unsupported keyword was observed in those three files.
+This result is limited to source retention: it does not certify standard-cell LEF
+coverage, generated geometry, downstream projections or real-PDK qualification.

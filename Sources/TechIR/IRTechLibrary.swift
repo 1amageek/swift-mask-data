@@ -4,6 +4,7 @@
 /// technology information. It can be populated from LEF, KLayout `.lyp`,
 /// or JSON files and converted to a downstream `LayoutTechDatabase`.
 public struct IRTechLibrary: Hashable, Sendable, Codable {
+    public var viaGenerationRules: [IRTechViaGenerationRule]
     public var propertyDefinitions: [IRTechPropertyDefinition]
     public var obstructionSpacingUsesMinimumWidth: Bool?
     public var hasDatabaseUnitsDeclaration: Bool
@@ -36,8 +37,10 @@ public struct IRTechLibrary: Hashable, Sendable, Codable {
         manufacturingGrid: Double? = nil,
         unitDeclarations: IRTechUnitDeclarations = .init(),
         hasDatabaseUnitsDeclaration: Bool = true,
-        propertyDefinitions: [IRTechPropertyDefinition] = [], obstructionSpacingUsesMinimumWidth: Bool? = nil
+        propertyDefinitions: [IRTechPropertyDefinition] = [], obstructionSpacingUsesMinimumWidth: Bool? = nil,
+        viaGenerationRules: [IRTechViaGenerationRule] = []
     ) {
+        self.viaGenerationRules = viaGenerationRules
         self.propertyDefinitions = propertyDefinitions
         self.obstructionSpacingUsesMinimumWidth = obstructionSpacingUsesMinimumWidth
         self.hasDatabaseUnitsDeclaration = hasDatabaseUnitsDeclaration
@@ -57,6 +60,7 @@ public struct IRTechLibrary: Hashable, Sendable, Codable {
     }
 
     private enum CodingKeys: String, CodingKey {
+        case viaGenerationRules
         case propertyDefinitions
         case obstructionSpacingUsesMinimumWidth
         case hasDatabaseUnitsDeclaration
@@ -77,6 +81,7 @@ public struct IRTechLibrary: Hashable, Sendable, Codable {
 
     public init(from decoder: Decoder) throws {
         let container = try decoder.container(keyedBy: CodingKeys.self)
+        self.viaGenerationRules = try container.decodeIfPresent([IRTechViaGenerationRule].self, forKey: .viaGenerationRules) ?? []
         self.propertyDefinitions = try container.decodeIfPresent([IRTechPropertyDefinition].self, forKey: .propertyDefinitions) ?? []
         self.obstructionSpacingUsesMinimumWidth = try container.decodeIfPresent(Bool.self, forKey: .obstructionSpacingUsesMinimumWidth)
         self.hasDatabaseUnitsDeclaration = try container.decodeIfPresent(Bool.self, forKey: .hasDatabaseUnitsDeclaration) ?? true

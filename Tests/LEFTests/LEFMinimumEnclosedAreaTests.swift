@@ -92,7 +92,7 @@ struct LEFMinimumEnclosedAreaTests {
     }
 
     @Test(.enabled(if: ProcessInfo.processInfo.environment["LEF_REAL_TECHLEF_DIRECTORY"] != nil))
-    func unchangedOriginalLayersRoundTripAndFullNextRefusal() throws {
+    func unchangedOriginalLayersRoundTripAndFullSourceFacts() throws {
         let directory = try #require(ProcessInfo.processInfo.environment["LEF_REAL_TECHLEF_DIRECTORY"])
         for corner in ["nom", "min", "max"] {
             let data = try Data(contentsOf: URL(fileURLWithPath: directory).appendingPathComponent("sky130_fd_sc_hd__\(corner).tlef"))
@@ -113,7 +113,7 @@ struct LEFMinimumEnclosedAreaTests {
             #expect(library.designRules.compactMap(\.minEnclosedArea) == [0.14, 0.14])
             #expect(LEFTechIRConverter.toLEFDocument(library).layers.map(\.minimumEnclosedAreas) == document.layers.map(\.minimumEnclosedAreas))
             #expect(try JSONDecoder().decode(IRTechLibrary.self, from: JSONEncoder().encode(library)) == library)
-            #expect(throws: LEFError.unsupportedCommand("VIARULE in LIBRARY")) { _ = try LEFLibraryReader.read(data) }
+            #expect(try LEFLibraryReader.read(data).viaGenerationRules.count == 25)
         }
     }
 }

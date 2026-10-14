@@ -93,6 +93,10 @@ enum LEFStrictValidator {
                 continue
             }
 
+            if command == "VIARULE", scopes.isEmpty {
+                index = try LEFViaGenerationCodec.read(tokens, from: index).next
+                continue
+            }
             if command == "PROPERTYDEFINITIONS" {
                 guard scopes.isEmpty, libraryStatements.insert(command).inserted else {
                     throw LEFError.invalidStructure("PROPERTYDEFINITIONS requires one library block")

@@ -8,6 +8,7 @@ public enum LEFLibraryWriter {
         if let grid = doc.manufacturingGrid, !grid.isFinite || grid <= 0 {
             throw LEFError.invalidStructure("MANUFACTURINGGRID requires a finite positive value")
         }
+        try LEFViaGenerationCodec.validate(doc.viaGenerationRules, layers: doc.layers)
         try LEFStrictValidator.validate(doc.unitDeclarations)
         try LEFUnitStatement.validateDatabase(doc.dbuPerMicron)
         guard doc.hasDatabaseUnitsDeclaration || doc.dbuPerMicron == 100 else {
@@ -61,6 +62,11 @@ public enum LEFLibraryWriter {
 
         for via in doc.vias {
             writeVia(via, to: &lines)
+            lines.append("")
+        }
+
+        for rule in doc.viaGenerationRules {
+            lines.append(contentsOf: LEFViaGenerationCodec.write(rule))
             lines.append("")
         }
 

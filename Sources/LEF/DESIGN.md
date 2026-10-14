@@ -66,6 +66,8 @@ Layer electrical resistance keeps sheet ohms/square distinct from cut ohms throu
 
 [TechnologyCurrentDensity](../TechIR/TechnologyCurrentDensity/DESIGN.md) retains standard scalar electrical limits; source/provider reconciliation belongs to electrical signoff rather than geometric placement/routing.
 
+[TechnologyViaGeneration](../TechIR/TechnologyViaGeneration/DESIGN.md) retains library-level via formulas separately from instantiated VIA geometry; [Codec](Codec/DESIGN.md#via-generation-formulas) owns strict syntax.
+
 ## Verification and Change Impact
 
 [LEFTests](../../Tests/LEFTests) owns parser, conversion and error behavior.
