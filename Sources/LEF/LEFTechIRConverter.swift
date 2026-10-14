@@ -45,7 +45,8 @@ public enum LEFTechIRConverter {
             metadata: ["lef.version": doc.version],
             manufacturingGrid: doc.manufacturingGrid,
             unitDeclarations: doc.unitDeclarations,
-            hasDatabaseUnitsDeclaration: doc.hasDatabaseUnitsDeclaration
+            hasDatabaseUnitsDeclaration: doc.hasDatabaseUnitsDeclaration,
+            obstructionSpacingUsesMinimumWidth: doc.obstructionSpacingUsesMinimumWidth
         )
     }
 
@@ -64,7 +65,8 @@ public enum LEFTechIRConverter {
             sites: sites,
             manufacturingGrid: lib.manufacturingGrid,
             unitDeclarations: lib.unitDeclarations,
-            hasDatabaseUnitsDeclaration: lib.hasDatabaseUnitsDeclaration
+            hasDatabaseUnitsDeclaration: lib.hasDatabaseUnitsDeclaration,
+            obstructionSpacingUsesMinimumWidth: lib.obstructionSpacingUsesMinimumWidth
         )
     }
 

@@ -39,7 +39,7 @@ enum LEFStrictValidator {
     ]
     // Match contexts implemented by the reader, so accepted statements cannot be skipped.
     private static let retainedStatementsByScope: [String: Set<String>] = [
-        "LIBRARY": ["VERSION", "BUSBITCHARS", "DIVIDERCHAR", "PROPERTY", "MANUFACTURINGGRID"],
+        "LIBRARY": ["VERSION", "BUSBITCHARS", "DIVIDERCHAR", "PROPERTY", "MANUFACTURINGGRID", "USEMINSPACING"],
         "UNITS": Set(["DATABASE"]).union(LEFUnitStatement.all.map(\.command)),
         "LAYER": ["TYPE", "DIRECTION", "PITCH", "WIDTH", "SPACING", "OFFSET", "RESISTANCE",
                   "CAPACITANCE", "EDGECAPACITANCE", "THICKNESS", "MINWIDTH", "MAXWIDTH", "AREA",
@@ -264,6 +264,10 @@ enum LEFStrictValidator {
             let allowed = scopeKind == "PIN" ? ["INPUT", "OUTPUT", "INOUT", "FEEDTHRU"] : ["HORIZONTAL", "VERTICAL"]
             guard values.count == 1, allowed.contains(values[0].uppercased()) else {
                 throw LEFError.invalidStructure("unsupported DIRECTION value \(values.first ?? "")")
+            }
+        case "USEMINSPACING":
+            guard values.count == 2, values[0].uppercased() == "OBS", ["ON", "OFF"].contains(values[1].uppercased()) else {
+                throw LEFError.invalidStructure("USEMINSPACING requires OBS ON or OBS OFF")
             }
         case "DATABASE":
             guard values.count == 2, values[0].uppercased() == "MICRONS" else {

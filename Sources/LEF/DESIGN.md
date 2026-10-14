@@ -54,6 +54,10 @@ The document retains electrical precision declarations through
 [TechnologyUnits](../TechIR/TechnologyUnits/DESIGN.md); [Codec](Codec/DESIGN.md)
 owns valid spellings, numeric rules and standard omitted-database semantics.
 
+The optional obstruction minimum-width policy is retained through TechIR;
+[Codec](Codec/DESIGN.md) owns source syntax and [Native ProcessInputs](../../../PhysicalDesignEngine/Sources/PhysicalDesignCore/ProcessInputs/DESIGN.md)
+owns exact bundle interpretation.
+
 ## Verification and Change Impact
 
 [LEFTests](../../Tests/LEFTests) owns parser, conversion and error behavior.

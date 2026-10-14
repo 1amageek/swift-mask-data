@@ -85,6 +85,13 @@ public enum LEFLibraryReader {
                 doc.manufacturingGrid = Double(tokens[i + 1])
                 i = skipSemicolon(tokens, i + 2)
 
+            case "USEMINSPACING":
+                guard i + 2 < tokens.count, ["ON", "OFF"].contains(tokens[i + 2].uppercased()) else {
+                    throw LEFError.invalidStructure("Invalid USEMINSPACING OBS policy")
+                }
+                doc.obstructionSpacingUsesMinimumWidth = tokens[i + 2].uppercased() == "ON"
+                i = skipSemicolon(tokens, i + 3)
+
             case "PROPERTYDEFINITIONS":
                 i += 1
                 i = skipToEndKeyword(tokens, from: i, keyword: "PROPERTYDEFINITIONS")

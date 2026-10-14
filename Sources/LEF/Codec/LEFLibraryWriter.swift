@@ -40,6 +40,11 @@ public enum LEFLibraryWriter {
             lines.append("")
         }
 
+        if let minimum = doc.obstructionSpacingUsesMinimumWidth {
+            lines.append("USEMINSPACING OBS \(minimum ? "ON" : "OFF") ;")
+            lines.append("")
+        }
+
         for site in doc.sites {
             writeSite(site, to: &lines)
             lines.append("")

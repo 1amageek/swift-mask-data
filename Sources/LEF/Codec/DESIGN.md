@@ -86,6 +86,14 @@ absence. The
 [LEF 5.8 Units and Convert Factors specification](https://coriolis.lip6.fr/doc/lefdef/lefdefref/LEFSyntax.html)
 owns these rules. Consumers must separately check source/output precision compatibility.
 
+USEMINSPACING OBS ON/OFF is retained as the optional document/library
+`obstructionSpacingUsesMinimumWidth` fact. Absence remains absent through writer,
+JSON and TechIR projection; legacy values decode nil. Source accepts only OBS
+and the two standard keywords, with one library-level occurrence. The
+[LEF 5.8 Use Min Spacing specification](https://coriolis.lip6.fr/doc/lefdef/lefdefref/LEFSyntax.html)
+defines default ON and prohibits mixed abstract policies. Native assembly owns
+context resolution and actual OBS width interpretation; parsing grants no DRC verdict.
+
 ## Verification and Change Impact
 
 [LEFReaderEdgeCaseTests](../../../Tests/LEFTests/LEFEdgeCaseTests.swift) owns
@@ -103,3 +111,7 @@ numbers, duplicate declarations and illegal nested contexts.
 
 [LEFUnitTests](../../../Tests/LEFTests/LEFUnitTests.swift) owns all unit dimensions,
 wrong names/arity/numbers/context/duplicates/order, legacy and standard default semantics.
+
+[LEFObstructionSpacingTests](../../../Tests/LEFTests/LEFObstructionSpacingTests.swift)
+owns ON/OFF/absence, source/writer/JSON/TechIR, invalid names/contexts/duplicates
+and legacy missing-field behavior.

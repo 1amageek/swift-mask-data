@@ -4,6 +4,7 @@
 /// technology information. It can be populated from LEF, KLayout `.lyp`,
 /// or JSON files and converted to a downstream `LayoutTechDatabase`.
 public struct IRTechLibrary: Hashable, Sendable, Codable {
+    public var obstructionSpacingUsesMinimumWidth: Bool?
     public var hasDatabaseUnitsDeclaration: Bool
     public var unitDeclarations: IRTechUnitDeclarations
     public var name: String
@@ -33,8 +34,10 @@ public struct IRTechLibrary: Hashable, Sendable, Codable {
         metadata: [String: String] = [:],
         manufacturingGrid: Double? = nil,
         unitDeclarations: IRTechUnitDeclarations = .init(),
-        hasDatabaseUnitsDeclaration: Bool = true
+        hasDatabaseUnitsDeclaration: Bool = true,
+        obstructionSpacingUsesMinimumWidth: Bool? = nil
     ) {
+        self.obstructionSpacingUsesMinimumWidth = obstructionSpacingUsesMinimumWidth
         self.hasDatabaseUnitsDeclaration = hasDatabaseUnitsDeclaration
         self.unitDeclarations = unitDeclarations
         self.manufacturingGrid = manufacturingGrid
@@ -52,6 +55,7 @@ public struct IRTechLibrary: Hashable, Sendable, Codable {
     }
 
     private enum CodingKeys: String, CodingKey {
+        case obstructionSpacingUsesMinimumWidth
         case hasDatabaseUnitsDeclaration
         case unitDeclarations
         case name
@@ -70,6 +74,7 @@ public struct IRTechLibrary: Hashable, Sendable, Codable {
 
     public init(from decoder: Decoder) throws {
         let container = try decoder.container(keyedBy: CodingKeys.self)
+        self.obstructionSpacingUsesMinimumWidth = try container.decodeIfPresent(Bool.self, forKey: .obstructionSpacingUsesMinimumWidth)
         self.hasDatabaseUnitsDeclaration = try container.decodeIfPresent(Bool.self, forKey: .hasDatabaseUnitsDeclaration) ?? true
         self.unitDeclarations = try container.decodeIfPresent(IRTechUnitDeclarations.self, forKey: .unitDeclarations) ?? .init()
         self.manufacturingGrid = try container.decodeIfPresent(Double.self, forKey: .manufacturingGrid)

@@ -1,6 +1,7 @@
 import TechIR
 
 public struct LEFDocument: Hashable, Sendable, Codable {
+    public var obstructionSpacingUsesMinimumWidth: Bool?
     public var hasDatabaseUnitsDeclaration: Bool
     public var unitDeclarations: IRTechUnitDeclarations
     public var version: String
@@ -17,7 +18,8 @@ public struct LEFDocument: Hashable, Sendable, Codable {
     public init(version: String = "5.8", dbuPerMicron: Double = 1000,
                 layers: [LEFLayerDef] = [], vias: [LEFViaDef] = [], macros: [LEFMacroDef] = [],
                 sites: [LEFSiteDef] = [], properties: [LEFProperty] = [],
-                busbitChars: String? = nil, dividerChar: String? = nil, manufacturingGrid: Double? = nil, unitDeclarations: IRTechUnitDeclarations = .init(), hasDatabaseUnitsDeclaration: Bool = true) {
+                busbitChars: String? = nil, dividerChar: String? = nil, manufacturingGrid: Double? = nil, unitDeclarations: IRTechUnitDeclarations = .init(), hasDatabaseUnitsDeclaration: Bool = true, obstructionSpacingUsesMinimumWidth: Bool? = nil) {
+        self.obstructionSpacingUsesMinimumWidth = obstructionSpacingUsesMinimumWidth
         self.hasDatabaseUnitsDeclaration = hasDatabaseUnitsDeclaration
         self.unitDeclarations = unitDeclarations
         self.manufacturingGrid = manufacturingGrid
@@ -32,12 +34,14 @@ public struct LEFDocument: Hashable, Sendable, Codable {
         self.dividerChar = dividerChar
     }
     private enum CodingKeys: String, CodingKey {
+        case obstructionSpacingUsesMinimumWidth
         case hasDatabaseUnitsDeclaration
         case version, manufacturingGrid, unitDeclarations, dbuPerMicron, layers, vias, macros, sites, properties, busbitChars, dividerChar
     }
 
     public init(from decoder: Decoder) throws {
         let values = try decoder.container(keyedBy: CodingKeys.self)
+        obstructionSpacingUsesMinimumWidth = try values.decodeIfPresent(Bool.self, forKey: .obstructionSpacingUsesMinimumWidth)
         hasDatabaseUnitsDeclaration = try values.decodeIfPresent(Bool.self, forKey: .hasDatabaseUnitsDeclaration) ?? true
         unitDeclarations = try values.decodeIfPresent(IRTechUnitDeclarations.self, forKey: .unitDeclarations) ?? .init()
         version = try values.decode(String.self, forKey: .version)

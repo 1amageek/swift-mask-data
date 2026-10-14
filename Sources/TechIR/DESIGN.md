@@ -37,6 +37,10 @@ The optional library-level `manufacturingGrid` retains a micron grid independent
 of database units. Serialization preserves absence in older values. LEF
 projection must retain it in both directions; process legality is consumer-owned.
 
+Optional `obstructionSpacingUsesMinimumWidth` retains source policy presence
+without changing obstruction geometry. [LEF Codec](../LEF/Codec/DESIGN.md) owns
+its ON/OFF grammar; process consumers own its spacing interpretation.
+
 ## Verification and Change Impact
 
 [TechIRTests](../../Tests/TechIRTests) verifies values and serialization.
