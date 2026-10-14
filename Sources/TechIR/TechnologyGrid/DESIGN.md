@@ -37,6 +37,13 @@ Ordered antenna statements use [TechnologyAntenna](../TechnologyAntenna/DESIGN.m
 
 Exact layer enclosure arrays use [TechnologyEnclosure](../TechnologyEnclosure/DESIGN.md); side and opposing overhang pairs are retained without scalar reduction.
 
+`resistance` retains routing sheet resistance in ohms per square;
+`cutResistanceOhms` retains one cut's resistance in ohms. Both are optional and
+remain separate from total-via resistance. Codecs must validate routing/cut
+contexts and refuse contradictory simultaneous quantities. Missing legacy cut
+resistance decodes absent; existing resistance is never recast into a cut value.
+No UNITS precision factor rescales these physical quantities during projection.
+
 ## Verification and Change Impact
 
 LEF reader/writer/TechIR round trips verify asymmetric axis values and offsets.

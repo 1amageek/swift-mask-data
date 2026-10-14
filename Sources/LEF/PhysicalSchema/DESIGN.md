@@ -46,6 +46,12 @@ Ordered antenna statements use [TechnologyAntenna](../../TechIR/TechnologyAntenn
 
 Exact layer enclosure arrays use [TechnologyEnclosure](../../TechIR/TechnologyEnclosure/DESIGN.md); side and opposing overhang pairs are retained without scalar reduction.
 
+Layer `resistance` remains routing sheet resistance in ohms per square.
+`cutResistanceOhms` independently retains resistance of one cut in ohms; neither
+quantity is a total-via resistance. These optional values have disjoint layer
+contexts and cannot coexist. Legacy resistance JSON is never reinterpreted as a
+cut quantity. [Codec](../Codec/DESIGN.md) owns source validation and spelling.
+
 ## Verification and Change Impact
 
 LEF reader/writer and TechIR conversion tests own grid preservation. Native

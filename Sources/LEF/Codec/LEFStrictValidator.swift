@@ -183,6 +183,7 @@ enum LEFStrictValidator {
     static func validate(_ layer: LEFLayerDef) throws {
         try LEFAntennaCodec.validate(layer.antennaStatements, layerType: layer.type)
         try LEFLayerEnclosureCodec.validate(layer.enclosures, layerType: layer.type)
+        try LEFLayerResistanceCodec.validate(layer)
         if let table = layer.spacingTable {
             guard layer.spacing == nil else {
                 throw LEFError.invalidStructure("Unqualified SPACING cannot coexist with SPACINGTABLE")
@@ -366,11 +367,9 @@ enum LEFStrictValidator {
                 throw LEFError.invalidNumber(command: command, value: values.first ?? "")
             }
         case "RESISTANCE", "CAPACITANCE":
-            if command == "RESISTANCE", scopeKind == "LAYER", values.count == 1 {
-                // FIXME(INCOMPLETE_IMPLEMENTATION): Per-cut resistance lacks a distinct
-                // retained electrical quantity. Production preflight refuses it until
-                // source/writer/projection and consumer unit interpretation are verified.
-                throw LEFError.unsupportedCommand("RESISTANCE per-cut in LAYER")
+            if command == "RESISTANCE", scopeKind == "LAYER" {
+                try LEFLayerResistanceCodec.validateValues(values)
+                return
             }
             let prefix = command == "RESISTANCE" ? "RPERSQ" : "CPERSQDIST"
             guard (scopeKind == "VIA" && values.count == 1) ||

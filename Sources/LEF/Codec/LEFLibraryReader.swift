@@ -157,6 +157,7 @@ public enum LEFLibraryReader {
         var spacing: Double?
         var offset: IRTechAxisValue?
         var resistance: Double?
+        var cutResistanceOhms: Double?
         var capacitance: Double?
         var edgeCapacitance: Double?
         var thickness: Double?
@@ -189,7 +190,8 @@ public enum LEFLibraryReader {
                                     densityCheckWindow: densityCheckWindow,
                                     densityCheckStep: densityCheckStep, properties: properties,
                                     subtype: try LEFLayerPropertyCodec.subtype(properties, type: type),
-                                    antennaStatements: antennaStatements, enclosures: enclosures), i)
+                                    antennaStatements: antennaStatements, enclosures: enclosures,
+                                    cutResistanceOhms: cutResistanceOhms), i)
             }
 
             if LEFAntennaCodec.commands.contains(upper) {
@@ -247,12 +249,12 @@ public enum LEFLibraryReader {
                 i = skipSemicolon(tokens, i)
             case "RESISTANCE":
                 i += 1
-                if i < tokens.count && tokens[i].uppercased() == "RPERSQ" {
+                if tokens[i].uppercased() == "RPERSQ" {
+                    resistance = try validatedDouble(tokens[i + 1], command: upper)
+                    i += 2
+                } else {
+                    cutResistanceOhms = try validatedDouble(tokens[i], command: upper)
                     i += 1
-                    if i < tokens.count, let val = Double(tokens[i]) {
-                        resistance = val
-                        i += 1
-                    }
                 }
                 i = skipSemicolon(tokens, i)
             case "CAPACITANCE":
@@ -357,7 +359,8 @@ public enum LEFLibraryReader {
                             densityCheckWindow: densityCheckWindow,
                             densityCheckStep: densityCheckStep, properties: properties,
                             subtype: try LEFLayerPropertyCodec.subtype(properties, type: type),
-                            antennaStatements: antennaStatements, enclosures: enclosures), i)
+                            antennaStatements: antennaStatements, enclosures: enclosures,
+                            cutResistanceOhms: cutResistanceOhms), i)
     }
 
     private static func validatedDouble(_ token: String, command: String) throws -> Double {

@@ -13,7 +13,10 @@ public struct IRTechLayerDef: Hashable, Sendable, Codable {
     public var offset: IRTechAxisValue?
     public var width: Double?
     public var spacing: Double?
+    /// Routing sheet resistance in ohms per square.
     public var resistance: Double?
+    /// Resistance of one cut in ohms, independent of total-via resistance.
+    public var cutResistanceOhms: Double?
     public var capacitance: Double?
     public var thickness: Double?
     public var color: IRTechColor?
@@ -47,7 +50,8 @@ public struct IRTechLayerDef: Hashable, Sendable, Codable {
         properties: [IRTechPropertyAssignment] = [],
         subtype: IRTechLayerSubtype? = nil,
         antennaStatements: [IRTechAntennaStatement] = [],
-        enclosures: [IRTechLayerEnclosure] = []
+        enclosures: [IRTechLayerEnclosure] = [],
+        cutResistanceOhms: Double? = nil
     ) {
         self.enclosures = enclosures
         self.antennaStatements = antennaStatements
@@ -63,6 +67,7 @@ public struct IRTechLayerDef: Hashable, Sendable, Codable {
         self.width = width
         self.spacing = spacing
         self.resistance = resistance
+        self.cutResistanceOhms = cutResistanceOhms
         self.capacitance = capacitance
         self.thickness = thickness
         self.color = color
@@ -74,7 +79,7 @@ public struct IRTechLayerDef: Hashable, Sendable, Codable {
         self.maxDensity = maxDensity
     }
     private enum CodingKeys: String, CodingKey {
-        case enclosures, antennaStatements, properties, subtype, name, type, gdsLayer, gdsDatatype, direction, pitch, offset, width, spacing, resistance, capacitance, thickness, color, fillPattern, visibleByDefault, spacingTable, minArea, minDensity, maxDensity
+        case enclosures, antennaStatements, properties, subtype, name, type, gdsLayer, gdsDatatype, direction, pitch, offset, width, spacing, resistance, cutResistanceOhms, capacitance, thickness, color, fillPattern, visibleByDefault, spacingTable, minArea, minDensity, maxDensity
     }
 
     public init(from decoder: any Decoder) throws {
@@ -93,6 +98,7 @@ public struct IRTechLayerDef: Hashable, Sendable, Codable {
         width = try values.decodeIfPresent(Double.self, forKey: .width)
         spacing = try values.decodeIfPresent(Double.self, forKey: .spacing)
         resistance = try values.decodeIfPresent(Double.self, forKey: .resistance)
+        cutResistanceOhms = try values.decodeIfPresent(Double.self, forKey: .cutResistanceOhms)
         capacitance = try values.decodeIfPresent(Double.self, forKey: .capacitance)
         thickness = try values.decodeIfPresent(Double.self, forKey: .thickness)
         color = try values.decodeIfPresent(IRTechColor.self, forKey: .color)

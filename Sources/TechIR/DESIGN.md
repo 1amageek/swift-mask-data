@@ -47,6 +47,8 @@ Optional `obstructionSpacingUsesMinimumWidth` retains source policy presence
 without changing obstruction geometry. [LEF Codec](../LEF/Codec/DESIGN.md) owns
 its ON/OFF grammar; process consumers own its spacing interpretation.
 
+[TechnologyGrid](TechnologyGrid/DESIGN.md) retains routing sheet resistance and per-cut ohms as separate optional quantities; physical consumers own actual network evaluation.
+
 ## Verification and Change Impact
 
 [TechIRTests](../../Tests/TechIRTests) verifies values and serialization.

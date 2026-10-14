@@ -126,6 +126,9 @@ public enum LEFLibraryWriter {
         if let r = layer.resistance {
             lines.append("  RESISTANCE RPERSQ \(formatNum(r)) ;")
         }
+        if let r = layer.cutResistanceOhms {
+            lines.append("  RESISTANCE \(formatNum(r)) ;")
+        }
         if let c = layer.capacitance {
             lines.append("  CAPACITANCE CPERSQDIST \(formatNum(c)) ;")
         }

@@ -62,6 +62,8 @@ Ordered layer antenna declarations use [TechnologyAntenna](../TechIR/TechnologyA
 
 [TechnologyEnclosure](../TechIR/TechnologyEnclosure/DESIGN.md) owns exact layer enclosure facts; scalar inter-layer projection requires separate stack identities and is not fabricated.
 
+Layer electrical resistance keeps sheet ohms/square distinct from cut ohms through [PhysicalSchema](PhysicalSchema/DESIGN.md) and [TechnologyGrid](../TechIR/TechnologyGrid/DESIGN.md).
+
 ## Verification and Change Impact
 
 [LEFTests](../../Tests/LEFTests) owns parser, conversion and error behavior.

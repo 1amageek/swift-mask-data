@@ -132,7 +132,7 @@ struct LEFLayerAntennaTests {
             #expect(library.layers.first(where: { $0.name == "li1" })?.antennaStatements == layer.antennaStatements)
             #expect(LEFTechIRConverter.toLEFDocument(library).layers.first(where: { $0.name == "li1" })?.antennaStatements == layer.antennaStatements)
             #expect(try JSONDecoder().decode(IRTechLibrary.self, from: JSONEncoder().encode(library)) == library)
-            #expect(throws: LEFError.unsupportedCommand("RESISTANCE per-cut in LAYER")) { _ = try LEFLibraryReader.read(data) }
+            #expect(throws: LEFError.unsupportedCommand("DCCURRENTDENSITY")) { _ = try LEFLibraryReader.read(data) }
         }
     }
 }

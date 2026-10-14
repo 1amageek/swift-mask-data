@@ -11,7 +11,10 @@ public struct LEFLayerDef: Hashable, Sendable, Codable {
     public var width: Double?
     public var spacing: Double?
     public var offset: IRTechAxisValue?
+    /// Routing sheet resistance in ohms per square.
     public var resistance: Double?
+    /// Resistance of one cut in ohms, independent of total-via resistance.
+    public var cutResistanceOhms: Double?
     public var capacitance: Double?
     public var edgeCapacitance: Double?
     public var thickness: Double?
@@ -69,7 +72,8 @@ public struct LEFLayerDef: Hashable, Sendable, Codable {
                 densityCheckStep: Double? = nil,
                 properties: [IRTechPropertyAssignment] = [], subtype: IRTechLayerSubtype? = nil,
                 antennaStatements: [IRTechAntennaStatement] = [],
-                enclosures: [IRTechLayerEnclosure] = []) {
+                enclosures: [IRTechLayerEnclosure] = [],
+                cutResistanceOhms: Double? = nil) {
         self.antennaStatements = antennaStatements
         self.properties = properties
         self.subtype = subtype
@@ -81,6 +85,7 @@ public struct LEFLayerDef: Hashable, Sendable, Codable {
         self.spacing = spacing
         self.offset = offset
         self.resistance = resistance
+        self.cutResistanceOhms = cutResistanceOhms
         self.capacitance = capacitance
         self.edgeCapacitance = edgeCapacitance
         self.thickness = thickness
@@ -98,7 +103,7 @@ public struct LEFLayerDef: Hashable, Sendable, Codable {
     private enum LegacyCodingKeys: String, CodingKey { case enclosure }
 
     private enum CodingKeys: String, CodingKey {
-        case antennaStatements, properties, subtype, name, type, direction, pitch, width, spacing, offset, resistance, capacitance, edgeCapacitance, thickness, minwidth, maxwidth, area, enclosures, spacingTable, minimumDensity, maximumDensity, densityCheckWindow, densityCheckStep
+        case antennaStatements, properties, subtype, name, type, direction, pitch, width, spacing, offset, resistance, cutResistanceOhms, capacitance, edgeCapacitance, thickness, minwidth, maxwidth, area, enclosures, spacingTable, minimumDensity, maximumDensity, densityCheckWindow, densityCheckStep
     }
 
     public init(from decoder: any Decoder) throws {
@@ -114,6 +119,7 @@ public struct LEFLayerDef: Hashable, Sendable, Codable {
         spacing = try values.decodeIfPresent(Double.self, forKey: .spacing)
         offset = try values.decodeIfPresent(IRTechAxisValue.self, forKey: .offset)
         resistance = try values.decodeIfPresent(Double.self, forKey: .resistance)
+        cutResistanceOhms = try values.decodeIfPresent(Double.self, forKey: .cutResistanceOhms)
         capacitance = try values.decodeIfPresent(Double.self, forKey: .capacitance)
         edgeCapacitance = try values.decodeIfPresent(Double.self, forKey: .edgeCapacitance)
         thickness = try values.decodeIfPresent(Double.self, forKey: .thickness)

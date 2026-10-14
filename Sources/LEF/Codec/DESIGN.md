@@ -183,3 +183,30 @@ legacy view. The VIA four-value ENCLOSURE grammar remains unchanged.
 owns behavioral evidence and unchanged Sky130 prefix intake. Full original source
 must fail at the next unsupported statement; partial codec intake is not physical
 process qualification.
+
+
+## Layer Resistance Quantities
+
+ROUTING `RESISTANCE RPERSQ value` retains sheet ohms per square in `resistance`.
+CUT `RESISTANCE value` retains ohms per individual cut in `cutResistanceOhms`.
+Source, writer and forward projection require finite nonnegative scalars and
+matching layer contexts. A layer cannot hold both quantities. The supported
+subset has one declaration per layer; duplicate, wrong-context and unknown
+forms fail. Routing width-dependent PWL resistance remains explicitly unsupported.
+VIA's separate scalar resistance remains total via ohms and is unchanged.
+The [LEF 5.8 reference](https://coriolis.lip6.fr/doc/lefdef/lefdefref/LEFSyntax.html)
+requires per-cut values to be combined using actual via connectivity; this codec
+never fabricates that aggregate or derives it from cut count alone. Electrical
+UNITS statements specify precision and do not rescale these retained quantities.
+
+Legacy JSON's `resistance` remains a sheet quantity even on invalid CUT records;
+it is preserved for inspection and rejected on source emission/projection rather
+than silently reinterpreted. Missing `cutResistanceOhms` remains absent. Reverse
+projection retains invalid raw facts for writer refusal.
+[LEFLayerResistanceTests](../../../Tests/LEFTests/LEFLayerResistanceTests.swift)
+owns source/writer/JSON/TechIR success/failure, distinct units and legacy behavior.
+Unchanged Sky130 prefixes through the mcon diffusion antenna rule retain actual
+per-cut resistance. Full originals must still refuse the following unsupported
+current-density declaration. Native/layout consumers must explicitly admit or
+refuse the new cut quantity before dependency adoption; codec retention does not
+establish electrical extraction or physical signoff.
