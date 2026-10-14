@@ -45,6 +45,8 @@ public enum LEFLibraryWriter {
             lines.append("")
         }
 
+        lines.append(contentsOf: try LEFPropertyDefinitionCodec.write(doc.propertyDefinitions))
+
         for site in doc.sites {
             writeSite(site, to: &lines)
             lines.append("")

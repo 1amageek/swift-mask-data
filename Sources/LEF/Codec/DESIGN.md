@@ -115,3 +115,15 @@ wrong names/arity/numbers/context/duplicates/order, legacy and standard default 
 [LEFObstructionSpacingTests](../../../Tests/LEFTests/LEFObstructionSpacingTests.swift)
 owns ON/OFF/absence, source/writer/JSON/TechIR, invalid names/contexts/duplicates
 and legacy missing-field behavior.
+
+PROPERTYDEFINITIONS retains typed object/name/type declarations through
+[TechnologyProperties](../../TechIR/TechnologyProperties/DESIGN.md). The optional
+single library-scope block accepts INTEGER, REAL and STRING; RANGE is numeric,
+ordered and inclusive, and a definition value is permitted only on LIBRARY.
+Names are unique per object type; missing semicolons, wrong nesting, unknown
+objects/types and unrepresentable numeric declarations fail. INTEGER uses exact
+Int64 lexical validation; REAL is finite Double. Writer and projection validate
+the same contract. Empty and absent definition lists have the same meaning.
+Layer PROPERTY assignments remain explicitly unsupported until their retained
+schema and actual process interpretation are implemented; declarations alone
+never enable a rule. Legacy serialized roots without definitions decode empty.

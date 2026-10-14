@@ -4,6 +4,7 @@
 /// technology information. It can be populated from LEF, KLayout `.lyp`,
 /// or JSON files and converted to a downstream `LayoutTechDatabase`.
 public struct IRTechLibrary: Hashable, Sendable, Codable {
+    public var propertyDefinitions: [IRTechPropertyDefinition]
     public var obstructionSpacingUsesMinimumWidth: Bool?
     public var hasDatabaseUnitsDeclaration: Bool
     public var unitDeclarations: IRTechUnitDeclarations
@@ -35,8 +36,9 @@ public struct IRTechLibrary: Hashable, Sendable, Codable {
         manufacturingGrid: Double? = nil,
         unitDeclarations: IRTechUnitDeclarations = .init(),
         hasDatabaseUnitsDeclaration: Bool = true,
-        obstructionSpacingUsesMinimumWidth: Bool? = nil
+        propertyDefinitions: [IRTechPropertyDefinition] = [], obstructionSpacingUsesMinimumWidth: Bool? = nil
     ) {
+        self.propertyDefinitions = propertyDefinitions
         self.obstructionSpacingUsesMinimumWidth = obstructionSpacingUsesMinimumWidth
         self.hasDatabaseUnitsDeclaration = hasDatabaseUnitsDeclaration
         self.unitDeclarations = unitDeclarations
@@ -55,6 +57,7 @@ public struct IRTechLibrary: Hashable, Sendable, Codable {
     }
 
     private enum CodingKeys: String, CodingKey {
+        case propertyDefinitions
         case obstructionSpacingUsesMinimumWidth
         case hasDatabaseUnitsDeclaration
         case unitDeclarations
@@ -74,6 +77,7 @@ public struct IRTechLibrary: Hashable, Sendable, Codable {
 
     public init(from decoder: Decoder) throws {
         let container = try decoder.container(keyedBy: CodingKeys.self)
+        self.propertyDefinitions = try container.decodeIfPresent([IRTechPropertyDefinition].self, forKey: .propertyDefinitions) ?? []
         self.obstructionSpacingUsesMinimumWidth = try container.decodeIfPresent(Bool.self, forKey: .obstructionSpacingUsesMinimumWidth)
         self.hasDatabaseUnitsDeclaration = try container.decodeIfPresent(Bool.self, forKey: .hasDatabaseUnitsDeclaration) ?? true
         self.unitDeclarations = try container.decodeIfPresent(IRTechUnitDeclarations.self, forKey: .unitDeclarations) ?? .init()

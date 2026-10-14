@@ -4,7 +4,7 @@
 
 Own format-neutral technology values. Parent: [package](../../DESIGN.md).
 Children: [TechnologyGrid](TechnologyGrid/DESIGN.md) and
-[TechnologyUnits](TechnologyUnits/DESIGN.md).
+[TechnologyUnits](TechnologyUnits/DESIGN.md) and [TechnologyProperties](TechnologyProperties/DESIGN.md).
 
 ## Responsibilities and Boundaries
 
@@ -19,6 +19,8 @@ Qualification and physical algorithms are consumer responsibilities.
 | [TechnologyGrid](TechnologyGrid/DESIGN.md) | Child | Layer grid values | Scalar and X/Y representation | Both axes must survive conversion |
 | [TechnologyUnits](TechnologyUnits/DESIGN.md) | Child | Retained unit declarations | Shared precision records | Codecs own grammar; numerical models own SI interpretation |
 | [LEF](../LEF/DESIGN.md) | Used by | Technology layer records | Parser-independent projection | Other projection limitations require separate evidence |
+
+| [TechnologyProperties](TechnologyProperties/DESIGN.md) | Child | Property definitions | Retained typed declarations | Assignment interpretation is consumer-owned |
 
 ## Architecture
 

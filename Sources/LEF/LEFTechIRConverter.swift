@@ -10,6 +10,7 @@ public enum LEFTechIRConverter {
             throw LEFError.invalidGeometry("MANUFACTURINGGRID requires a finite positive value")
         }
         try LEFStrictValidator.validate(doc.unitDeclarations)
+        try LEFPropertyDefinitionCodec.validate(doc.propertyDefinitions)
         var layers: [IRTechLayerDef] = []
         var designRules: [IRTechDesignRule] = []
         var enclosureRules: [IRTechEnclosureRule] = []
@@ -46,6 +47,7 @@ public enum LEFTechIRConverter {
             manufacturingGrid: doc.manufacturingGrid,
             unitDeclarations: doc.unitDeclarations,
             hasDatabaseUnitsDeclaration: doc.hasDatabaseUnitsDeclaration,
+            propertyDefinitions: doc.propertyDefinitions,
             obstructionSpacingUsesMinimumWidth: doc.obstructionSpacingUsesMinimumWidth
         )
     }
@@ -66,6 +68,7 @@ public enum LEFTechIRConverter {
             manufacturingGrid: lib.manufacturingGrid,
             unitDeclarations: lib.unitDeclarations,
             hasDatabaseUnitsDeclaration: lib.hasDatabaseUnitsDeclaration,
+            propertyDefinitions: lib.propertyDefinitions,
             obstructionSpacingUsesMinimumWidth: lib.obstructionSpacingUsesMinimumWidth
         )
     }

@@ -64,3 +64,5 @@ owns exact bundle interpretation.
 Geometry changes first prove the child contract, then the LEF and package paths.
 Consumers retaining LEFDocument must verify their own semantic projection; this
 module's tests do not prove native placement, routing or extraction.
+
+Property definition facts use [TechnologyProperties](../TechIR/TechnologyProperties/DESIGN.md); codec retention does not admit property-based process semantics.

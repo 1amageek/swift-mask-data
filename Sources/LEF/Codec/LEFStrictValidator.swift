@@ -21,7 +21,7 @@ enum LEFStrictValidator {
         "DENSITYCHECKWINDOW", "DENSITYCHECKSTEP"
     ]).union(LEFUnitStatement.all.map(\.command))
     private static let unsupportedStatements: Set<String> = [
-        "PROPERTYDEFINITIONS", "NONDEFAULTRULE", "ANTENNAPARTIALMETALAREA",
+        "NONDEFAULTRULE", "ANTENNAPARTIALMETALAREA",
         "ANTENNAPARTIALMETALSIDEAREA", "ANTENNAPARTIALCUTAREA", "ANTENNAMAXAREACAR",
         "ANTENNAMAXSIDEAREACAR", "ANTENNAMAXCUTCAR", "ANTENNACUMDIFFSIDEAREARATIO",
         "ANTENNACUMROUTINGAREARATIO", "ANTENNADIFFAREARATIO", "ANTENNADIFFSIDEAREARATIO",
@@ -86,6 +86,14 @@ enum LEFStrictValidator {
                     libraryEnded = true
                     index += 2
                 }
+                continue
+            }
+
+            if command == "PROPERTYDEFINITIONS" {
+                guard scopes.isEmpty, libraryStatements.insert(command).inserted else {
+                    throw LEFError.invalidStructure("PROPERTYDEFINITIONS requires one library block")
+                }
+                index = try LEFPropertyDefinitionCodec.read(tokens, from: index + 1).next
                 continue
             }
 

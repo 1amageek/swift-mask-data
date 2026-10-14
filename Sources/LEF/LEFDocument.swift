@@ -1,6 +1,7 @@
 import TechIR
 
 public struct LEFDocument: Hashable, Sendable, Codable {
+    public var propertyDefinitions: [IRTechPropertyDefinition]
     public var obstructionSpacingUsesMinimumWidth: Bool?
     public var hasDatabaseUnitsDeclaration: Bool
     public var unitDeclarations: IRTechUnitDeclarations
@@ -18,7 +19,8 @@ public struct LEFDocument: Hashable, Sendable, Codable {
     public init(version: String = "5.8", dbuPerMicron: Double = 1000,
                 layers: [LEFLayerDef] = [], vias: [LEFViaDef] = [], macros: [LEFMacroDef] = [],
                 sites: [LEFSiteDef] = [], properties: [LEFProperty] = [],
-                busbitChars: String? = nil, dividerChar: String? = nil, manufacturingGrid: Double? = nil, unitDeclarations: IRTechUnitDeclarations = .init(), hasDatabaseUnitsDeclaration: Bool = true, obstructionSpacingUsesMinimumWidth: Bool? = nil) {
+                busbitChars: String? = nil, dividerChar: String? = nil, manufacturingGrid: Double? = nil, unitDeclarations: IRTechUnitDeclarations = .init(), hasDatabaseUnitsDeclaration: Bool = true, propertyDefinitions: [IRTechPropertyDefinition] = [], obstructionSpacingUsesMinimumWidth: Bool? = nil) {
+        self.propertyDefinitions = propertyDefinitions
         self.obstructionSpacingUsesMinimumWidth = obstructionSpacingUsesMinimumWidth
         self.hasDatabaseUnitsDeclaration = hasDatabaseUnitsDeclaration
         self.unitDeclarations = unitDeclarations
@@ -34,6 +36,7 @@ public struct LEFDocument: Hashable, Sendable, Codable {
         self.dividerChar = dividerChar
     }
     private enum CodingKeys: String, CodingKey {
+        case propertyDefinitions
         case obstructionSpacingUsesMinimumWidth
         case hasDatabaseUnitsDeclaration
         case version, manufacturingGrid, unitDeclarations, dbuPerMicron, layers, vias, macros, sites, properties, busbitChars, dividerChar
@@ -41,6 +44,7 @@ public struct LEFDocument: Hashable, Sendable, Codable {
 
     public init(from decoder: Decoder) throws {
         let values = try decoder.container(keyedBy: CodingKeys.self)
+        propertyDefinitions = try values.decodeIfPresent([IRTechPropertyDefinition].self, forKey: .propertyDefinitions) ?? []
         obstructionSpacingUsesMinimumWidth = try values.decodeIfPresent(Bool.self, forKey: .obstructionSpacingUsesMinimumWidth)
         hasDatabaseUnitsDeclaration = try values.decodeIfPresent(Bool.self, forKey: .hasDatabaseUnitsDeclaration) ?? true
         unitDeclarations = try values.decodeIfPresent(IRTechUnitDeclarations.self, forKey: .unitDeclarations) ?? .init()

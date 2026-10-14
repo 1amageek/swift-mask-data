@@ -68,8 +68,8 @@ struct LEFReaderEdgeCaseTests {
     }
 
     @Test func unsupportedCommandFailsClosed() {
-        let lef = "VERSION 5.8 ; PROPERTYDEFINITIONS END PROPERTYDEFINITIONS END LIBRARY"
-        #expect(throws: LEFError.unsupportedCommand("PROPERTYDEFINITIONS")) {
+        let lef = "VERSION 5.8 ; NONDEFAULTRULE custom END custom END LIBRARY"
+        #expect(throws: LEFError.unsupportedCommand("NONDEFAULTRULE")) {
             try LEFLibraryReader.read(Data(lef.utf8))
         }
     }

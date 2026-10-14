@@ -93,8 +93,9 @@ public enum LEFLibraryReader {
                 i = skipSemicolon(tokens, i + 3)
 
             case "PROPERTYDEFINITIONS":
-                i += 1
-                i = skipToEndKeyword(tokens, from: i, keyword: "PROPERTYDEFINITIONS")
+                let parsed = try LEFPropertyDefinitionCodec.read(tokens, from: i + 1)
+                doc.propertyDefinitions = parsed.definitions
+                i = parsed.next
 
             case "NONDEFAULTRULE":
                 i += 1
