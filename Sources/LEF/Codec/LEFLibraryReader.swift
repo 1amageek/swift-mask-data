@@ -170,6 +170,7 @@ public enum LEFLibraryReader {
         var densityCheckWindow: LEFLayerDef.DensityCheckWindow?
         var densityCheckStep: Double?
         var properties: [IRTechPropertyAssignment] = []
+        var antennaStatements: [IRTechAntennaStatement] = []
 
         while i < tokens.count {
             let upper = tokens[i].uppercased()
@@ -187,7 +188,15 @@ public enum LEFLibraryReader {
                                     maximumDensity: maximumDensity,
                                     densityCheckWindow: densityCheckWindow,
                                     densityCheckStep: densityCheckStep, properties: properties,
-                                    subtype: try LEFLayerPropertyCodec.subtype(properties, type: type)), i)
+                                    subtype: try LEFLayerPropertyCodec.subtype(properties, type: type),
+                                    antennaStatements: antennaStatements), i)
+            }
+
+            if LEFAntennaCodec.commands.contains(upper) {
+                let parsed = try LEFAntennaCodec.read(tokens, from: i)
+                antennaStatements.append(parsed.statement)
+                i = parsed.next
+                continue
             }
 
             switch upper {
@@ -330,13 +339,13 @@ public enum LEFLibraryReader {
                 properties.append(contentsOf: parsed.properties)
                 try LEFLayerPropertyCodec.validate(properties, definitions: definitions)
                 i = parsed.next
-            case "ANTENNAMODEL", "ANTENNACUMDIFFSIDEAREARATIO", "ANTENNACUMROUTINGAREARATIO",
-                 "ANTENNADIFFAREARATIO", "ANTENNADIFFSIDEAREARATIO", "ANTENNAAREARATIO",
+            // FIXME(INCOMPLETE_IMPLEMENTATION): Other layer antenna laws and minimum-cut
+            // rules lack retained schemas; production preflight refuses them. Source,
+            // writer and projection validation must exist before these branches are admitted.
+            case "ANTENNACUMDIFFSIDEAREARATIO", "ANTENNACUMROUTINGAREARATIO", "ANTENNAAREARATIO",
                  "ANTENNASIDEAREARATIO", "ANTENNAAREAFACTOR", "ANTENNACUMAREARATIO",
                  "ANTENNADIFFAREAFACTOR", "MINIMUMCUT":
-                i += 1
-                i = skipToSemicolon(tokens, i)
-                i = skipSemicolon(tokens, i)
+                throw LEFError.unsupportedCommand(upper)
             default:
                 i += 1
             }
@@ -353,7 +362,8 @@ public enum LEFLibraryReader {
                             maximumDensity: maximumDensity,
                             densityCheckWindow: densityCheckWindow,
                             densityCheckStep: densityCheckStep, properties: properties,
-                            subtype: try LEFLayerPropertyCodec.subtype(properties, type: type)), i)
+                            subtype: try LEFLayerPropertyCodec.subtype(properties, type: type),
+                            antennaStatements: antennaStatements), i)
     }
 
     private static func validatedDouble(_ token: String, command: String) throws -> Double {

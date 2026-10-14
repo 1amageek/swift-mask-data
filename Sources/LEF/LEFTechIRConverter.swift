@@ -16,6 +16,7 @@ public enum LEFTechIRConverter {
         var enclosureRules: [IRTechEnclosureRule] = []
 
         for lefLayer in doc.layers {
+            try LEFAntennaCodec.validate(lefLayer.antennaStatements, layerType: lefLayer.type)
             try LEFLayerPropertyCodec.validate(lefLayer, definitions: doc.propertyDefinitions)
             layers.append(try convertLayer(lefLayer))
 
@@ -103,7 +104,8 @@ public enum LEFTechIRConverter {
             spacingTable: spacingTable,
             minArea: lef.area,
             properties: lef.properties,
-            subtype: lef.subtype
+            subtype: lef.subtype,
+            antennaStatements: lef.antennaStatements
         )
     }
 
@@ -167,7 +169,8 @@ public enum LEFTechIRConverter {
             minwidth: rule?.minWidth,
             area: ir.minArea ?? rule?.minArea,
             properties: ir.properties,
-            subtype: ir.subtype
+            subtype: ir.subtype,
+            antennaStatements: ir.antennaStatements
         )
     }
 

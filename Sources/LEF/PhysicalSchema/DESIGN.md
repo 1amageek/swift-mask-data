@@ -42,6 +42,8 @@ Layer properties retain typed assignment facts and optional subtype from
 assignment and semantic subtype must agree at LEF writer/projection boundaries.
 Legacy layers decode empty properties and absent subtype.
 
+Ordered antenna statements use [TechnologyAntenna](../../TechIR/TechnologyAntenna/DESIGN.md); legacy absence decodes empty. No effective rule copy or process verdict is stored.
+
 ## Verification and Change Impact
 
 LEF reader/writer and TechIR conversion tests own grid preservation. Native

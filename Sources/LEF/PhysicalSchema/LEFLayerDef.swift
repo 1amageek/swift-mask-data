@@ -1,6 +1,7 @@
 import TechIR
 
 public struct LEFLayerDef: Hashable, Sendable, Codable {
+    public var antennaStatements: [IRTechAntennaStatement]
     public var properties: [IRTechPropertyAssignment]
     public var subtype: IRTechLayerSubtype?
     public var name: String
@@ -57,7 +58,9 @@ public struct LEFLayerDef: Hashable, Sendable, Codable {
                 minimumDensity: Double? = nil, maximumDensity: Double? = nil,
                 densityCheckWindow: DensityCheckWindow? = nil,
                 densityCheckStep: Double? = nil,
-                properties: [IRTechPropertyAssignment] = [], subtype: IRTechLayerSubtype? = nil) {
+                properties: [IRTechPropertyAssignment] = [], subtype: IRTechLayerSubtype? = nil,
+                antennaStatements: [IRTechAntennaStatement] = []) {
+        self.antennaStatements = antennaStatements
         self.properties = properties
         self.subtype = subtype
         self.name = name
@@ -82,11 +85,12 @@ public struct LEFLayerDef: Hashable, Sendable, Codable {
         self.densityCheckStep = densityCheckStep
     }
     private enum CodingKeys: String, CodingKey {
-        case properties, subtype, name, type, direction, pitch, width, spacing, offset, resistance, capacitance, edgeCapacitance, thickness, minwidth, maxwidth, area, enclosure, spacingTable, minimumDensity, maximumDensity, densityCheckWindow, densityCheckStep
+        case antennaStatements, properties, subtype, name, type, direction, pitch, width, spacing, offset, resistance, capacitance, edgeCapacitance, thickness, minwidth, maxwidth, area, enclosure, spacingTable, minimumDensity, maximumDensity, densityCheckWindow, densityCheckStep
     }
 
     public init(from decoder: any Decoder) throws {
         let values = try decoder.container(keyedBy: CodingKeys.self)
+        antennaStatements = try values.decodeIfPresent([IRTechAntennaStatement].self, forKey: .antennaStatements) ?? []
         properties = try values.decodeIfPresent([IRTechPropertyAssignment].self, forKey: .properties) ?? []
         subtype = try values.decodeIfPresent(IRTechLayerSubtype.self, forKey: .subtype)
         name = try values.decode(String.self, forKey: .name)

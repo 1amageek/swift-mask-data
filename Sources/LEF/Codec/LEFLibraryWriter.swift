@@ -164,6 +164,7 @@ public enum LEFLibraryWriter {
         if let step = layer.densityCheckStep {
             lines.append("  DENSITYCHECKSTEP \(formatNum(step)) ;")
         }
+        lines.append(contentsOf: layer.antennaStatements.map { LEFAntennaCodec.write($0) })
         lines.append(contentsOf: layer.properties.map { LEFLayerPropertyCodec.write($0) })
         lines.append("END \(layer.name)")
     }

@@ -4,7 +4,7 @@
 
 Own format-neutral technology values. Parent: [package](../../DESIGN.md).
 Children: [TechnologyGrid](TechnologyGrid/DESIGN.md) and
-[TechnologyUnits](TechnologyUnits/DESIGN.md) and [TechnologyProperties](TechnologyProperties/DESIGN.md).
+[TechnologyUnits](TechnologyUnits/DESIGN.md) and [TechnologyProperties](TechnologyProperties/DESIGN.md), and [TechnologyAntenna](TechnologyAntenna/DESIGN.md).
 
 ## Responsibilities and Boundaries
 
@@ -21,6 +21,8 @@ Qualification and physical algorithms are consumer responsibilities.
 | [LEF](../LEF/DESIGN.md) | Used by | Technology layer records | Parser-independent projection | Other projection limitations require separate evidence |
 
 | [TechnologyProperties](TechnologyProperties/DESIGN.md) | Child | Property definitions, assignments and subtypes | Retained typed source and classification facts | Process application is consumer-owned |
+
+| [TechnologyAntenna](TechnologyAntenna/DESIGN.md) | Child | Ordered oxide/ratio declarations | Retained source laws | Consumers own actual process evaluation |
 
 ## Architecture
 

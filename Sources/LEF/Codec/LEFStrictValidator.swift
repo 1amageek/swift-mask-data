@@ -19,12 +19,15 @@ enum LEFStrictValidator {
         "TAPERRULE", "LAYER", "RECT", "POLYGON", "PATH", "VIA", "CUTSIZE", "CUTSPACING",
         "ROWCOL", "VIARULE", "MASK", "MINIMUMDENSITY", "MAXIMUMDENSITY",
         "DENSITYCHECKWINDOW", "DENSITYCHECKSTEP"
-    ]).union(LEFUnitStatement.all.map(\.command))
+    ]).union(LEFUnitStatement.all.map(\.command)).union(LEFAntennaCodec.commands)
+    // FIXME(INCOMPLETE_IMPLEMENTATION): Other layer antenna laws are not retained.
+    // LEFLibraryReader refuses these commands during preflight; typed source/writer/
+    // projection coverage and downstream rule admission are required before support.
     private static let unsupportedStatements: Set<String> = [
         "NONDEFAULTRULE", "ANTENNAPARTIALMETALAREA",
         "ANTENNAPARTIALMETALSIDEAREA", "ANTENNAPARTIALCUTAREA", "ANTENNAMAXAREACAR",
         "ANTENNAMAXSIDEAREACAR", "ANTENNAMAXCUTCAR", "ANTENNACUMDIFFSIDEAREARATIO",
-        "ANTENNACUMROUTINGAREARATIO", "ANTENNADIFFAREARATIO", "ANTENNADIFFSIDEAREARATIO",
+        "ANTENNACUMROUTINGAREARATIO",
         "ANTENNAAREARATIO", "ANTENNASIDEAREARATIO", "ANTENNAAREAFACTOR",
         "ANTENNACUMAREARATIO", "ANTENNADIFFAREAFACTOR", "MINIMUMCUT"
     ]
@@ -44,7 +47,8 @@ enum LEFStrictValidator {
         "LAYER": ["TYPE", "DIRECTION", "PITCH", "WIDTH", "SPACING", "OFFSET", "RESISTANCE",
                   "CAPACITANCE", "EDGECAPACITANCE", "THICKNESS", "MINWIDTH", "MAXWIDTH", "AREA",
                   "ENCLOSURE", "SPACINGTABLE", "MINIMUMDENSITY", "MAXIMUMDENSITY",
-                  "DENSITYCHECKWINDOW", "DENSITYCHECKSTEP", "PROPERTY"],
+                  "DENSITYCHECKWINDOW", "DENSITYCHECKSTEP", "PROPERTY", "ANTENNAMODEL",
+                  "ANTENNADIFFAREARATIO", "ANTENNADIFFSIDEAREARATIO"],
         "VIA": ["LAYER", "RECT", "POLYGON", "VIARULE", "CUTSIZE", "CUTSPACING", "ENCLOSURE",
                 "ROWCOL", "RESISTANCE"],
         "SITE": ["CLASS", "SYMMETRY", "SIZE"],
@@ -118,6 +122,10 @@ enum LEFStrictValidator {
             guard retainedStatementsByScope[scopeKind]?.contains(command) == true else {
                 throw LEFError.unsupportedCommand("\(command) in \(scopeKind)")
             }
+            if scopeKind == "LAYER", LEFAntennaCodec.commands.contains(command) {
+                index = try LEFAntennaCodec.read(tokens, from: index).next
+                continue
+            }
             if densityCommands.contains(command), scopes.last?.kind != "LAYER" {
                 throw LEFError.invalidStructure("\(command) is only valid inside a LAYER")
             }
@@ -169,6 +177,7 @@ enum LEFStrictValidator {
     }
 
     static func validate(_ layer: LEFLayerDef) throws {
+        try LEFAntennaCodec.validate(layer.antennaStatements, layerType: layer.type)
         if let table = layer.spacingTable {
             guard layer.spacing == nil else {
                 throw LEFError.invalidStructure("Unqualified SPACING cannot coexist with SPACINGTABLE")
@@ -345,6 +354,12 @@ enum LEFStrictValidator {
             }
             try requireNumbers(values, command: command)
         case "ENCLOSURE":
+            // FIXME(INCOMPLETE_IMPLEMENTATION): Qualified layer enclosure is not retained.
+            // Production LEF preflight refuses it until directional source/writer/
+            // projection contracts and consumer interpretation are implemented.
+            if scopeKind == "LAYER", let qualifier = values.first?.uppercased(), ["ABOVE", "BELOW"].contains(qualifier) {
+                throw LEFError.unsupportedCommand("ENCLOSURE \(qualifier) in LAYER")
+            }
             guard values.count == (scopeKind == "VIA" ? 4 : 2) else { throw LEFError.missingValue(command: command) }
             try requireNumbers(values, command: command)
         case "ROWCOL":

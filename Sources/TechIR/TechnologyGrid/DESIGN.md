@@ -33,6 +33,8 @@ values remain absent. All values have local value ownership and no shared state.
 
 Layer properties and optional subtype use [TechnologyProperties](../TechnologyProperties/DESIGN.md). Retention grants no process-rule admission; legacy layers decode empty properties and absent subtype.
 
+Ordered antenna statements use [TechnologyAntenna](../TechnologyAntenna/DESIGN.md); legacy absence decodes empty. No effective rule copy or process verdict is stored.
+
 ## Verification and Change Impact
 
 LEF reader/writer/TechIR round trips verify asymmetric axis values and offsets.

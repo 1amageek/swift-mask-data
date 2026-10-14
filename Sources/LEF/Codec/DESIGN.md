@@ -148,3 +148,22 @@ owns assignment success/failure, exact values, subtype context, source/writer/
 JSON/TechIR preservation and legacy defaults. Real unchanged Sky130 prefixes
 through the pwell layer prove NWELL/PWELL intake; full source must still reject
 the next unsupported rule. Legacy serialized roots without definitions decode empty.
+
+
+## Layer Antenna Declarations
+
+Layer ANTENNAMODEL OXIDE1 through OXIDE4 and ANTENNADIFFAREARATIO /
+ANTENNADIFFSIDEAREARATIO scalar or PWL forms retain their exact value sequence in
+[TechnologyAntenna](../../TechIR/TechnologyAntenna/DESIGN.md). Parentheses are
+punctuation independently of whitespace; quoted strings remain opaque. Model
+switches and repeated laws retain source ordering. Validation admits area laws
+on routing/cut layers and sidewall laws on routing layers only. Scalar values and
+PWL coordinates must be finite/nonnegative; PWL requires at least two points
+with strictly increasing diffusion areas. Writer and LEF-to-TechIR projection
+validate the same laws. Other ANTENNA commands still fail explicitly, and
+qualified ENCLOSURE is not enabled by antenna retention.
+
+[LEFLayerAntennaTests](../../../Tests/LEFTests/LEFLayerAntennaTests.swift)
+owns behavioral success/failure, source/writer/JSON/TechIR, scope/repetition and
+legacy absence. Unchanged Sky130 nom/min/max prefixes through END li1 exercise
+actual source PWL; full originals fail at the following qualified enclosure.

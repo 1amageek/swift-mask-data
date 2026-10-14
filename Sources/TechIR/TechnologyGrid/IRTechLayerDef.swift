@@ -1,5 +1,6 @@
 /// Technology layer definition in the intermediate representation.
 public struct IRTechLayerDef: Hashable, Sendable, Codable {
+    public var antennaStatements: [IRTechAntennaStatement]
     public var properties: [IRTechPropertyAssignment]
     public var subtype: IRTechLayerSubtype?
     public var name: String
@@ -43,8 +44,10 @@ public struct IRTechLayerDef: Hashable, Sendable, Codable {
         minDensity: Double? = nil,
         maxDensity: Double? = nil,
         properties: [IRTechPropertyAssignment] = [],
-        subtype: IRTechLayerSubtype? = nil
+        subtype: IRTechLayerSubtype? = nil,
+        antennaStatements: [IRTechAntennaStatement] = []
     ) {
+        self.antennaStatements = antennaStatements
         self.properties = properties
         self.subtype = subtype
         self.name = name
@@ -68,11 +71,12 @@ public struct IRTechLayerDef: Hashable, Sendable, Codable {
         self.maxDensity = maxDensity
     }
     private enum CodingKeys: String, CodingKey {
-        case properties, subtype, name, type, gdsLayer, gdsDatatype, direction, pitch, offset, width, spacing, resistance, capacitance, thickness, color, fillPattern, visibleByDefault, spacingTable, minArea, minDensity, maxDensity
+        case antennaStatements, properties, subtype, name, type, gdsLayer, gdsDatatype, direction, pitch, offset, width, spacing, resistance, capacitance, thickness, color, fillPattern, visibleByDefault, spacingTable, minArea, minDensity, maxDensity
     }
 
     public init(from decoder: any Decoder) throws {
         let values = try decoder.container(keyedBy: CodingKeys.self)
+        antennaStatements = try values.decodeIfPresent([IRTechAntennaStatement].self, forKey: .antennaStatements) ?? []
         properties = try values.decodeIfPresent([IRTechPropertyAssignment].self, forKey: .properties) ?? []
         subtype = try values.decodeIfPresent(IRTechLayerSubtype.self, forKey: .subtype)
         name = try values.decode(String.self, forKey: .name)
