@@ -44,6 +44,8 @@ Legacy layers decode empty properties and absent subtype.
 
 Ordered antenna statements use [TechnologyAntenna](../../TechIR/TechnologyAntenna/DESIGN.md); legacy absence decodes empty. No effective rule copy or process verdict is stored.
 
+Exact layer enclosure arrays use [TechnologyEnclosure](../../TechIR/TechnologyEnclosure/DESIGN.md); side and opposing overhang pairs are retained without scalar reduction.
+
 ## Verification and Change Impact
 
 LEF reader/writer and TechIR conversion tests own grid preservation. Native

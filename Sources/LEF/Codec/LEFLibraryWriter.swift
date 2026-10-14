@@ -144,9 +144,7 @@ public enum LEFLibraryWriter {
         if let a = layer.area {
             lines.append("  AREA \(formatNum(a)) ;")
         }
-        if let enc = layer.enclosure {
-            lines.append("  ENCLOSURE \(formatNum(enc.overhang1)) \(formatNum(enc.overhang2)) ;")
-        }
+        lines.append(contentsOf: layer.enclosures.map { LEFLayerEnclosureCodec.write($0) })
         if let tbl = layer.spacingTable {
             writeSpacingTable(tbl, to: &lines)
         }

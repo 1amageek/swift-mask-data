@@ -126,7 +126,7 @@ struct LEFLayerPropertyTests {
             let library = try LEFTechIRConverter.toIRTechLibrary(document)
             #expect(LEFTechIRConverter.toLEFDocument(library).layers == document.layers)
             #expect(try JSONDecoder().decode(LEFDocument.self, from: JSONEncoder().encode(document)) == document)
-            #expect(throws: LEFError.unsupportedCommand("ENCLOSURE BELOW in LAYER")) {
+            #expect(throws: LEFError.unsupportedCommand("RESISTANCE per-cut in LAYER")) {
                 _ = try LEFLibraryReader.read(data)
             }
         }

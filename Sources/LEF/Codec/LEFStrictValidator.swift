@@ -122,6 +122,10 @@ enum LEFStrictValidator {
             guard retainedStatementsByScope[scopeKind]?.contains(command) == true else {
                 throw LEFError.unsupportedCommand("\(command) in \(scopeKind)")
             }
+            if scopeKind == "LAYER", command == "ENCLOSURE" {
+                index = try LEFLayerEnclosureCodec.read(tokens, from: index).next
+                continue
+            }
             if scopeKind == "LAYER", LEFAntennaCodec.commands.contains(command) {
                 index = try LEFAntennaCodec.read(tokens, from: index).next
                 continue
@@ -178,6 +182,7 @@ enum LEFStrictValidator {
 
     static func validate(_ layer: LEFLayerDef) throws {
         try LEFAntennaCodec.validate(layer.antennaStatements, layerType: layer.type)
+        try LEFLayerEnclosureCodec.validate(layer.enclosures, layerType: layer.type)
         if let table = layer.spacingTable {
             guard layer.spacing == nil else {
                 throw LEFError.invalidStructure("Unqualified SPACING cannot coexist with SPACINGTABLE")
@@ -354,12 +359,6 @@ enum LEFStrictValidator {
             }
             try requireNumbers(values, command: command)
         case "ENCLOSURE":
-            // FIXME(INCOMPLETE_IMPLEMENTATION): Qualified layer enclosure is not retained.
-            // Production LEF preflight refuses it until directional source/writer/
-            // projection contracts and consumer interpretation are implemented.
-            if scopeKind == "LAYER", let qualifier = values.first?.uppercased(), ["ABOVE", "BELOW"].contains(qualifier) {
-                throw LEFError.unsupportedCommand("ENCLOSURE \(qualifier) in LAYER")
-            }
             guard values.count == (scopeKind == "VIA" ? 4 : 2) else { throw LEFError.missingValue(command: command) }
             try requireNumbers(values, command: command)
         case "ROWCOL":
@@ -367,6 +366,12 @@ enum LEFStrictValidator {
                 throw LEFError.invalidNumber(command: command, value: values.first ?? "")
             }
         case "RESISTANCE", "CAPACITANCE":
+            if command == "RESISTANCE", scopeKind == "LAYER", values.count == 1 {
+                // FIXME(INCOMPLETE_IMPLEMENTATION): Per-cut resistance lacks a distinct
+                // retained electrical quantity. Production preflight refuses it until
+                // source/writer/projection and consumer unit interpretation are verified.
+                throw LEFError.unsupportedCommand("RESISTANCE per-cut in LAYER")
+            }
             let prefix = command == "RESISTANCE" ? "RPERSQ" : "CPERSQDIST"
             guard (scopeKind == "VIA" && values.count == 1) ||
                   (scopeKind == "LAYER" && values.count == 2 && values[0].uppercased() == prefix),

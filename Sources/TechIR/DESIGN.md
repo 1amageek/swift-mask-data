@@ -4,7 +4,7 @@
 
 Own format-neutral technology values. Parent: [package](../../DESIGN.md).
 Children: [TechnologyGrid](TechnologyGrid/DESIGN.md) and
-[TechnologyUnits](TechnologyUnits/DESIGN.md) and [TechnologyProperties](TechnologyProperties/DESIGN.md), and [TechnologyAntenna](TechnologyAntenna/DESIGN.md).
+[TechnologyUnits](TechnologyUnits/DESIGN.md) and [TechnologyProperties](TechnologyProperties/DESIGN.md), and [TechnologyAntenna](TechnologyAntenna/DESIGN.md), and [TechnologyEnclosure](TechnologyEnclosure/DESIGN.md).
 
 ## Responsibilities and Boundaries
 
@@ -23,6 +23,8 @@ Qualification and physical algorithms are consumer responsibilities.
 | [TechnologyProperties](TechnologyProperties/DESIGN.md) | Child | Property definitions, assignments and subtypes | Retained typed source and classification facts | Process application is consumer-owned |
 
 | [TechnologyAntenna](TechnologyAntenna/DESIGN.md) | Child | Ordered oxide/ratio declarations | Retained source laws | Consumers own actual process evaluation |
+
+| [TechnologyEnclosure](TechnologyEnclosure/DESIGN.md) | Child | Exact enclosure side and overhang pairs | Shared retained facts | Scalar legacy rules cannot replace directional declarations |
 
 ## Architecture
 

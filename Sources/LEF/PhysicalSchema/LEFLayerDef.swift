@@ -18,7 +18,16 @@ public struct LEFLayerDef: Hashable, Sendable, Codable {
     public var minwidth: Double?
     public var maxwidth: Double?
     public var area: Double?
-    public var enclosure: LEFEnclosure?
+    public var enclosures: [IRTechLayerEnclosure]
+
+    /// Legacy view for one unqualified rule; directional and alternative rules require enclosures.
+    public var enclosure: LEFEnclosure? {
+        get { enclosures.count == 1 && enclosures[0].side == nil ? enclosures[0] : nil }
+        set {
+            enclosures.removeAll { $0.side == nil }
+            if let newValue { enclosures.insert(newValue, at: 0) }
+        }
+    }
     public var spacingTable: LEFSpacingTable?
     public var minimumDensity: Double?
     public var maximumDensity: Double?
@@ -59,7 +68,8 @@ public struct LEFLayerDef: Hashable, Sendable, Codable {
                 densityCheckWindow: DensityCheckWindow? = nil,
                 densityCheckStep: Double? = nil,
                 properties: [IRTechPropertyAssignment] = [], subtype: IRTechLayerSubtype? = nil,
-                antennaStatements: [IRTechAntennaStatement] = []) {
+                antennaStatements: [IRTechAntennaStatement] = [],
+                enclosures: [IRTechLayerEnclosure] = []) {
         self.antennaStatements = antennaStatements
         self.properties = properties
         self.subtype = subtype
@@ -77,15 +87,18 @@ public struct LEFLayerDef: Hashable, Sendable, Codable {
         self.minwidth = minwidth
         self.maxwidth = maxwidth
         self.area = area
-        self.enclosure = enclosure
+        self.enclosures = enclosure.map { [$0] } ?? []
+        self.enclosures.append(contentsOf: enclosures)
         self.spacingTable = spacingTable
         self.minimumDensity = minimumDensity
         self.maximumDensity = maximumDensity
         self.densityCheckWindow = densityCheckWindow
         self.densityCheckStep = densityCheckStep
     }
+    private enum LegacyCodingKeys: String, CodingKey { case enclosure }
+
     private enum CodingKeys: String, CodingKey {
-        case antennaStatements, properties, subtype, name, type, direction, pitch, width, spacing, offset, resistance, capacitance, edgeCapacitance, thickness, minwidth, maxwidth, area, enclosure, spacingTable, minimumDensity, maximumDensity, densityCheckWindow, densityCheckStep
+        case antennaStatements, properties, subtype, name, type, direction, pitch, width, spacing, offset, resistance, capacitance, edgeCapacitance, thickness, minwidth, maxwidth, area, enclosures, spacingTable, minimumDensity, maximumDensity, densityCheckWindow, densityCheckStep
     }
 
     public init(from decoder: any Decoder) throws {
@@ -107,7 +120,16 @@ public struct LEFLayerDef: Hashable, Sendable, Codable {
         minwidth = try values.decodeIfPresent(Double.self, forKey: .minwidth)
         maxwidth = try values.decodeIfPresent(Double.self, forKey: .maxwidth)
         area = try values.decodeIfPresent(Double.self, forKey: .area)
-        enclosure = try values.decodeIfPresent(LEFEnclosure.self, forKey: .enclosure)
+        let retained = try values.decodeIfPresent([IRTechLayerEnclosure].self, forKey: .enclosures)
+        let legacyValues = try decoder.container(keyedBy: LegacyCodingKeys.self)
+        let legacy = try legacyValues.decodeIfPresent(LEFEnclosure.self, forKey: .enclosure)
+        if let retained {
+            if let legacy, retained != [legacy] {
+                throw DecodingError.dataCorruptedError(forKey: .enclosures, in: values,
+                    debugDescription: "Legacy enclosure disagrees with exact enclosure array")
+            }
+            enclosures = retained
+        } else { enclosures = legacy.map { [$0] } ?? [] }
         spacingTable = try values.decodeIfPresent(LEFSpacingTable.self, forKey: .spacingTable)
         minimumDensity = try values.decodeIfPresent(Double.self, forKey: .minimumDensity)
         maximumDensity = try values.decodeIfPresent(Double.self, forKey: .maximumDensity)
@@ -117,15 +139,7 @@ public struct LEFLayerDef: Hashable, Sendable, Codable {
 
 }
 
-public struct LEFEnclosure: Hashable, Sendable, Codable {
-    public var overhang1: Double
-    public var overhang2: Double
-
-    public init(overhang1: Double, overhang2: Double) {
-        self.overhang1 = overhang1
-        self.overhang2 = overhang2
-    }
-}
+public typealias LEFEnclosure = IRTechLayerEnclosure
 
 public struct LEFSpacingTable: Hashable, Sendable, Codable {
     public var parallelRunLengths: [Double]

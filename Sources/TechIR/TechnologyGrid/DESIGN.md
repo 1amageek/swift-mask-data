@@ -35,6 +35,8 @@ Layer properties and optional subtype use [TechnologyProperties](../TechnologyPr
 
 Ordered antenna statements use [TechnologyAntenna](../TechnologyAntenna/DESIGN.md); legacy absence decodes empty. No effective rule copy or process verdict is stored.
 
+Exact layer enclosure arrays use [TechnologyEnclosure](../TechnologyEnclosure/DESIGN.md); side and opposing overhang pairs are retained without scalar reduction.
+
 ## Verification and Change Impact
 
 LEF reader/writer/TechIR round trips verify asymmetric axis values and offsets.

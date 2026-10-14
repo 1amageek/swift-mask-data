@@ -163,7 +163,7 @@ public enum LEFLibraryReader {
         var minwidth: Double?
         var maxwidth: Double?
         var area: Double?
-        var enclosure: LEFEnclosure?
+        var enclosures: [IRTechLayerEnclosure] = []
         var spacingTable: LEFSpacingTable?
         var minimumDensity: Double?
         var maximumDensity: Double?
@@ -183,13 +183,13 @@ public enum LEFLibraryReader {
                                     capacitance: capacitance, edgeCapacitance: edgeCapacitance,
                                     thickness: thickness, minwidth: minwidth,
                                     maxwidth: maxwidth, area: area,
-                                    enclosure: enclosure, spacingTable: spacingTable,
+                                    spacingTable: spacingTable,
                                     minimumDensity: minimumDensity,
                                     maximumDensity: maximumDensity,
                                     densityCheckWindow: densityCheckWindow,
                                     densityCheckStep: densityCheckStep, properties: properties,
                                     subtype: try LEFLayerPropertyCodec.subtype(properties, type: type),
-                                    antennaStatements: antennaStatements), i)
+                                    antennaStatements: antennaStatements, enclosures: enclosures), i)
             }
 
             if LEFAntennaCodec.commands.contains(upper) {
@@ -301,15 +301,9 @@ public enum LEFLibraryReader {
                 }
                 i = skipSemicolon(tokens, i)
             case "ENCLOSURE":
-                i += 1
-                if i < tokens.count, let oh1 = Double(tokens[i]) {
-                    i += 1
-                    if i < tokens.count, let oh2 = Double(tokens[i]) {
-                        enclosure = LEFEnclosure(overhang1: oh1, overhang2: oh2)
-                        i += 1
-                    }
-                }
-                i = skipSemicolon(tokens, i)
+                let parsed = try LEFLayerEnclosureCodec.read(tokens, from: i)
+                enclosures.append(parsed.enclosure)
+                i = parsed.next
             case "SPACINGTABLE":
                 i += 1
                 let (tbl, next) = parseSpacingTable(tokens, from: i)
@@ -357,13 +351,13 @@ public enum LEFLibraryReader {
                             capacitance: capacitance, edgeCapacitance: edgeCapacitance,
                             thickness: thickness, minwidth: minwidth,
                             maxwidth: maxwidth, area: area,
-                            enclosure: enclosure, spacingTable: spacingTable,
+                            spacingTable: spacingTable,
                             minimumDensity: minimumDensity,
                             maximumDensity: maximumDensity,
                             densityCheckWindow: densityCheckWindow,
                             densityCheckStep: densityCheckStep, properties: properties,
                             subtype: try LEFLayerPropertyCodec.subtype(properties, type: type),
-                            antennaStatements: antennaStatements), i)
+                            antennaStatements: antennaStatements, enclosures: enclosures), i)
     }
 
     private static func validatedDouble(_ token: String, command: String) throws -> Double {

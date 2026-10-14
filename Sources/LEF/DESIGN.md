@@ -60,6 +60,8 @@ owns exact bundle interpretation.
 
 Ordered layer antenna declarations use [TechnologyAntenna](../TechIR/TechnologyAntenna/DESIGN.md); [Codec](Codec/DESIGN.md) validates source laws without granting process admission.
 
+[TechnologyEnclosure](../TechIR/TechnologyEnclosure/DESIGN.md) owns exact layer enclosure facts; scalar inter-layer projection requires separate stack identities and is not fabricated.
+
 ## Verification and Change Impact
 
 [LEFTests](../../Tests/LEFTests) owns parser, conversion and error behavior.

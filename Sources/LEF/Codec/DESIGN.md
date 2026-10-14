@@ -167,3 +167,19 @@ qualified ENCLOSURE is not enabled by antenna retention.
 owns behavioral success/failure, source/writer/JSON/TechIR, scope/repetition and
 legacy absence. Unchanged Sky130 nom/min/max prefixes through END li1 exercise
 actual source PWL; full originals fail at the following qualified enclosure.
+
+
+## Layer Enclosure Declarations
+
+CUT-layer ENCLOSURE optionally accepts ABOVE or BELOW and exactly two finite
+signed overhangs in microns. Repeated statements retain their ordered alternatives
+through [TechnologyEnclosure](../../TechIR/TechnologyEnclosure/DESIGN.md).
+WIDTH, LENGTH and EXCEPTEXTRACUT variants fail explicitly until retained and
+interpreted. Source, writer and forward technology projection validate the same
+subset; reverse projection preserves raw facts for writer validation.
+Qualified declarations are not flattened to a scalar enclosure or an unqualified
+legacy view. The VIA four-value ENCLOSURE grammar remains unchanged.
+[LEFLayerEnclosureTests](../../../Tests/LEFTests/LEFLayerEnclosureTests.swift)
+owns behavioral evidence and unchanged Sky130 prefix intake. Full original source
+must fail at the next unsupported statement; partial codec intake is not physical
+process qualification.

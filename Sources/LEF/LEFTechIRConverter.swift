@@ -13,24 +13,16 @@ public enum LEFTechIRConverter {
         try LEFPropertyDefinitionCodec.validate(doc.propertyDefinitions)
         var layers: [IRTechLayerDef] = []
         var designRules: [IRTechDesignRule] = []
-        var enclosureRules: [IRTechEnclosureRule] = []
 
         for lefLayer in doc.layers {
             try LEFAntennaCodec.validate(lefLayer.antennaStatements, layerType: lefLayer.type)
+            try LEFLayerEnclosureCodec.validate(lefLayer.enclosures, layerType: lefLayer.type)
             try LEFLayerPropertyCodec.validate(lefLayer, definitions: doc.propertyDefinitions)
             layers.append(try convertLayer(lefLayer))
 
             let rule = extractDesignRule(from: lefLayer)
             if rule.minWidth != nil || rule.minSpacing != nil || rule.minArea != nil {
                 designRules.append(rule)
-            }
-
-            if let enc = lefLayer.enclosure, lefLayer.type == .cut {
-                enclosureRules.append(IRTechEnclosureRule(
-                    outerLayerName: lefLayer.name,
-                    innerLayerName: lefLayer.name,
-                    minEnclosure: min(enc.overhang1, enc.overhang2)
-                ))
             }
         }
 
@@ -44,7 +36,6 @@ public enum LEFTechIRConverter {
             vias: vias,
             sites: sites,
             designRules: designRules,
-            enclosureRules: enclosureRules,
             metadata: ["lef.version": doc.version],
             manufacturingGrid: doc.manufacturingGrid,
             unitDeclarations: doc.unitDeclarations,
@@ -105,7 +96,8 @@ public enum LEFTechIRConverter {
             minArea: lef.area,
             properties: lef.properties,
             subtype: lef.subtype,
-            antennaStatements: lef.antennaStatements
+            antennaStatements: lef.antennaStatements,
+            enclosures: lef.enclosures
         )
     }
 
@@ -170,7 +162,8 @@ public enum LEFTechIRConverter {
             area: ir.minArea ?? rule?.minArea,
             properties: ir.properties,
             subtype: ir.subtype,
-            antennaStatements: ir.antennaStatements
+            antennaStatements: ir.antennaStatements,
+            enclosures: ir.enclosures
         )
     }
 
