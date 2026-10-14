@@ -38,7 +38,7 @@ enum LEFStrictValidator {
     ]
     // Match contexts implemented by the reader, so accepted statements cannot be skipped.
     private static let retainedStatementsByScope: [String: Set<String>] = [
-        "LIBRARY": ["VERSION", "BUSBITCHARS", "DIVIDERCHAR", "PROPERTY"],
+        "LIBRARY": ["VERSION", "BUSBITCHARS", "DIVIDERCHAR", "PROPERTY", "MANUFACTURINGGRID"],
         "UNITS": ["DATABASE"],
         "LAYER": ["TYPE", "DIRECTION", "PITCH", "WIDTH", "SPACING", "OFFSET", "RESISTANCE",
                   "CAPACITANCE", "EDGECAPACITANCE", "THICKNESS", "MINWIDTH", "MAXWIDTH", "AREA",
@@ -270,6 +270,9 @@ enum LEFStrictValidator {
                 throw LEFError.invalidStructure("\(command) requires one supported scalar value")
             }
             try requireNumbers(values, command: command)
+            if command == "MANUFACTURINGGRID" {
+                try requirePositiveNumbers(values, command: command)
+            }
         case "ORIGIN", "CUTSIZE", "CUTSPACING":
             guard values.count == 2 else { throw LEFError.missingValue(command: command) }
             try requireNumbers(values, command: command)

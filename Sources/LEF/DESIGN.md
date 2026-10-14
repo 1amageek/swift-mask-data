@@ -44,6 +44,11 @@ representation is shared with TechIR; consumers select the relevant axis rather
 than assuming the first value is the routing pitch. Scalar numeric statements
 must have exactly their supported arity.
 
+The optional document-level `manufacturingGrid` retains microns independently
+of database units. [Codec](Codec/DESIGN.md) owns source/writer validation and
+legacy serialization behavior. LEF/TechIR projection retains this field in both
+directions; consumers own exact process-grid enforcement.
+
 ## Verification and Change Impact
 
 [LEFTests](../../Tests/LEFTests) owns parser, conversion and error behavior.

@@ -58,6 +58,12 @@ The [LEF 5.8 standard](https://coriolis.lip6.fr/doc/lefdef/lefdefref/LEFSyntax.h
 forbids unqualified SPACING with SPACINGTABLE; reader and writer reject this
 contradictory layer definition instead of selecting an arbitrary rule.
 
+The optional document-level `manufacturingGrid` retains microns from
+MANUFACTURINGGRID. Source and writer require exactly one finite positive value;
+repeated and nested declarations fail. Absence stays absent, including legacy
+serialized documents. Retention does not imply a consumer enforces this grid;
+process geometry consumers must verify exact DBU conversion and legality.
+
 ## Verification and Change Impact
 
 [LEFReaderEdgeCaseTests](../../../Tests/LEFTests/LEFEdgeCaseTests.swift) owns
@@ -68,3 +74,7 @@ codec composition; native track consumers must select the correct axis.
 checks real grammar, canonical output, legacy intake, row/column completeness,
 nonmonotonic and nonfinite input, and reader/writer rejection parity. Native
 consumers must separately prove DBU conversion and actual geometric rule use.
+
+[LEFManufacturingGridTests](../../../Tests/LEFTests/LEFManufacturingGridTests.swift)
+verifies source/value/standard and JSON round trips, legacy absence, invalid
+numbers, duplicate declarations and illegal nested contexts.

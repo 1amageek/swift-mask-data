@@ -241,7 +241,6 @@ struct LEFReaderEdgeCaseTests {
     @Test func acceptedStatementsCannotDisappear() {
         let statements = [
             "NAMESCASESENSITIVE OFF ;",
-            "MANUFACTURINGGRID 0.005 ;",
             "LAYER M1 TYPE ROUTING ; PROPERTY custom 1 ; END M1",
             "LAYER M1 TYPE ROUTING ; DIRECTION INPUT ; END M1",
             "LAYER M1 TYPE ROUTING ; WIDTH 0.1 ; WIDTH 0.2 ; END M1",

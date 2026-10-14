@@ -6,6 +6,9 @@ public enum LEFTechIRConverter {
     // MARK: - LEFDocument → IRTechLibrary
 
     public static func toIRTechLibrary(_ doc: LEFDocument) throws -> IRTechLibrary {
+        if let grid = doc.manufacturingGrid, !grid.isFinite || grid <= 0 {
+            throw LEFError.invalidGeometry("MANUFACTURINGGRID requires a finite positive value")
+        }
         var layers: [IRTechLayerDef] = []
         var designRules: [IRTechDesignRule] = []
         var enclosureRules: [IRTechEnclosureRule] = []
@@ -38,7 +41,8 @@ public enum LEFTechIRConverter {
             sites: sites,
             designRules: designRules,
             enclosureRules: enclosureRules,
-            metadata: ["lef.version": doc.version]
+            metadata: ["lef.version": doc.version],
+            manufacturingGrid: doc.manufacturingGrid
         )
     }
 
@@ -54,7 +58,8 @@ public enum LEFTechIRConverter {
             dbuPerMicron: lib.dbuPerMicron,
             layers: layers,
             vias: vias,
-            sites: sites
+            sites: sites,
+            manufacturingGrid: lib.manufacturingGrid
         )
     }
 

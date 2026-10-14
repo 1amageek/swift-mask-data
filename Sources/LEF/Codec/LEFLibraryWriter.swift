@@ -5,6 +5,9 @@ import TechIR
 public enum LEFLibraryWriter {
 
     public static func write(_ doc: LEFDocument) throws -> Data {
+        if let grid = doc.manufacturingGrid, !grid.isFinite || grid <= 0 {
+            throw LEFError.invalidStructure("MANUFACTURINGGRID requires a finite positive value")
+        }
         var lines: [String] = []
 
         lines.append("VERSION \(doc.version) ;")
@@ -21,6 +24,11 @@ public enum LEFLibraryWriter {
         lines.append("  DATABASE MICRONS \(formatNum(doc.dbuPerMicron)) ;")
         lines.append("END UNITS")
         lines.append("")
+
+        if let grid = doc.manufacturingGrid {
+            lines.append("MANUFACTURINGGRID \(formatNum(grid)) ;")
+            lines.append("")
+        }
 
         for site in doc.sites {
             writeSite(site, to: &lines)

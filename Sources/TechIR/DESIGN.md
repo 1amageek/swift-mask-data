@@ -31,6 +31,10 @@ flowchart LR
 Layer pitch and offset use micrometers and preserve the distinction between a
 single scalar and two explicit axis values. No default axis is discarded.
 
+The optional library-level `manufacturingGrid` retains a micron grid independent
+of database units. Serialization preserves absence in older values. LEF
+projection must retain it in both directions; process legality is consumer-owned.
+
 ## Verification and Change Impact
 
 [TechIRTests](../../Tests/TechIRTests) verifies values and serialization.

@@ -81,6 +81,10 @@ public enum LEFLibraryReader {
                 if let prop = prop { doc.properties.append(prop) }
                 i = next
 
+            case "MANUFACTURINGGRID":
+                doc.manufacturingGrid = Double(tokens[i + 1])
+                i = skipSemicolon(tokens, i + 2)
+
             case "PROPERTYDEFINITIONS":
                 i += 1
                 i = skipToEndKeyword(tokens, from: i, keyword: "PROPERTYDEFINITIONS")

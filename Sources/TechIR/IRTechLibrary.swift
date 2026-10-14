@@ -5,6 +5,7 @@
 /// or JSON files and converted to a downstream `LayoutTechDatabase`.
 public struct IRTechLibrary: Hashable, Sendable, Codable {
     public var name: String
+    public var manufacturingGrid: Double?
     public var dbuPerMicron: Double
     public var layers: [IRTechLayerDef]
     public var vias: [IRTechViaDef]
@@ -27,8 +28,10 @@ public struct IRTechLibrary: Hashable, Sendable, Codable {
         extensionRules: [IRTechExtensionRule] = [],
         minimumCutRules: [IRTechMinimumCutRule] = [],
         antennaRules: [IRTechAntennaRule] = [],
-        metadata: [String: String] = [:]
+        metadata: [String: String] = [:],
+        manufacturingGrid: Double? = nil
     ) {
+        self.manufacturingGrid = manufacturingGrid
         self.name = name
         self.dbuPerMicron = dbuPerMicron
         self.layers = layers
@@ -44,6 +47,7 @@ public struct IRTechLibrary: Hashable, Sendable, Codable {
 
     private enum CodingKeys: String, CodingKey {
         case name
+        case manufacturingGrid
         case dbuPerMicron
         case layers
         case vias
@@ -58,6 +62,7 @@ public struct IRTechLibrary: Hashable, Sendable, Codable {
 
     public init(from decoder: Decoder) throws {
         let container = try decoder.container(keyedBy: CodingKeys.self)
+        self.manufacturingGrid = try container.decodeIfPresent(Double.self, forKey: .manufacturingGrid)
         self.name = try container.decode(String.self, forKey: .name)
         self.dbuPerMicron = try container.decode(Double.self, forKey: .dbuPerMicron)
         self.layers = try container.decode([IRTechLayerDef].self, forKey: .layers)
