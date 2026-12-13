@@ -55,7 +55,7 @@ The document retains electrical precision declarations through
 owns valid spellings, numeric rules and standard omitted-database semantics.
 
 The optional obstruction minimum-width policy is retained through TechIR;
-[Codec](Codec/DESIGN.md) owns source syntax and [Native ProcessInputs](../../../PhysicalDesignEngine/Sources/PhysicalDesignCore/ProcessInputs/DESIGN.md)
+[Codec](Codec/DESIGN.md) owns source syntax and [Native ProcessInputs](../../../../Products/PhysicalDesignEngine/Sources/PhysicalDesignCore/ProcessInputs/DESIGN.md)
 owns exact bundle interpretation.
 
 Ordered layer antenna declarations use [TechnologyAntenna](../TechIR/TechnologyAntenna/DESIGN.md); [Codec](Codec/DESIGN.md) validates source laws without granting process admission.

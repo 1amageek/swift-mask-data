@@ -17,7 +17,7 @@ The existing reader/writer remains a bounded standard subset, not signoff eviden
 |---|---|---|---|---|
 | [Package](../../DESIGN.md) | parent | Standard-first geometry and units | Standard I/O boundary | No process qualification |
 | [Interchange](Interchange/DESIGN.md) | child | DEF orientation and IR mapping | Exact transform meaning | Unsupported transforms fail |
-| [PhysicalDesignCore](../../../PhysicalDesignEngine/Sources/PhysicalDesignCore/DESIGN.md) | used by | Standard orientation values and mapping | Native master geometry | Engine owns lower-left placement adjustment |
+| [PhysicalDesignCore](../../../../Products/PhysicalDesignEngine/Sources/PhysicalDesignCore/DESIGN.md) | used by | Standard orientation values and mapping | Native master geometry | Engine owns lower-left placement adjustment |
 
 ## Architecture
 

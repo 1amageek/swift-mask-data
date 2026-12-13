@@ -16,7 +16,7 @@ infer conductor layers, construct contacts or calculate electrical parameters.
 | Design | Relationship | Contract Used | Summary | Cautions |
 |---|---|---|---|---|
 | [MaskGeometry](../DESIGN.md) | parent | Exact rectilinear kernel | Same algorithm as boolean operations | Unsupported angles throw |
-| [LayoutVerify](../../../../semiconductor-layout/Sources/LayoutVerify/DESIGN.md) | used by | Integer physical geometry | Native contact capture consumes bands | Consumer owns exact grid conversion and topology |
+| [LayoutVerify](../../../../../Products/semiconductor-layout/Sources/LayoutVerify/DESIGN.md) | used by | Integer physical geometry | Native contact capture consumes bands | Consumer owns exact grid conversion and topology |
 
 ## Architecture
 ```mermaid

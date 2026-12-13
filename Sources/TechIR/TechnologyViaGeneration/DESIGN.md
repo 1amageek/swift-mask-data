@@ -18,8 +18,8 @@ these formulas are never projected into that type or synthesized into rectangles
 |---|---|---|---|---|
 | [TechIR](../DESIGN.md) | Parent | Library values | Owns ordered viaGenerationRules | Legacy absence is empty |
 | [LEF Codec](../../LEF/Codec/DESIGN.md#via-generation-formulas) | Used by | Strict source/writer/projection | Owns supported grammar and validation | Does not grant process admission |
-| [Native ProcessGeometry](../../../../PhysicalDesignEngine/Sources/PhysicalDesignCore/ProcessGeometry/DESIGN.md) | Used by | Process master materialization | Owns actual generated geometry | Must gate these formulas before dependency adoption |
-| [LayoutIO](../../../../semiconductor-layout/Sources/LayoutIO/DESIGN.md) | Used by | Technology import | Owns editor technology conversion | Existing instantiated via conversion cannot represent formulas |
+| [Native ProcessGeometry](../../../../../Products/PhysicalDesignEngine/Sources/PhysicalDesignCore/ProcessGeometry/DESIGN.md) | Used by | Process master materialization | Owns actual generated geometry | Must gate these formulas before dependency adoption |
+| [LayoutIO](../../../../../Products/semiconductor-layout/Sources/LayoutIO/DESIGN.md) | Used by | Technology import | Owns editor technology conversion | Existing instantiated via conversion cannot represent formulas |
 
 ## Architecture
 

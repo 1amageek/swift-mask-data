@@ -20,7 +20,7 @@ these declarations, and their retention alone does not block geometric legality.
 | [TechIR](../DESIGN.md) | Parent | Typed technology values | Portable retained facts | No electrical verdict |
 | [TechnologyGrid](../TechnologyGrid/DESIGN.md) | Used by | Layer current limits | Unit-bearing values | Absence is not an unlimited-current guarantee |
 | [LEF Codec](../../LEF/Codec/DESIGN.md) | Used by | Scalar source grammar | Standard interpretation | Tables remain unsupported |
-| [Electrical topology](../../../../ElectricalSignoffEngine/Sources/ElectricalSignoffCore/TopologyExtraction/DESIGN.md) | Used by | Current-limit interpretation boundary | Owns actual electrical evaluation | Geometry success and electrical qualification are distinct |
+| [Electrical topology](../../../../../Products/ElectricalSignoffEngine/Sources/ElectricalSignoffCore/TopologyExtraction/DESIGN.md) | Used by | Current-limit interpretation boundary | Owns actual electrical evaluation | Geometry success and electrical qualification are distinct |
 
 ## Architecture
 

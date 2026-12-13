@@ -19,7 +19,7 @@ one named via and retain its transformed definition geometry without adding a wi
 |---|---|---|---|---|
 | [LayoutIR](../DESIGN.md) | parent | `IRElement.via` and library DBU | Typed value composition | A via is not an `IRPath` |
 | [DEF Interchange](../../DEF/Interchange/DESIGN.md) | used by | Named placements and provenance | Source route interpretation | Source orientation and net identity remain exact |
-| [LayoutIO](../../../../semiconductor-layout/Sources/LayoutIO/DESIGN.md) | used by | Bound master resolution | Physical via placement | Unknown or ambiguous masters fail before output |
+| [LayoutIO](../../../../../Products/semiconductor-layout/Sources/LayoutIO/DESIGN.md) | used by | Bound master resolution | Physical via placement | Unknown or ambiguous masters fail before output |
 
 ## Architecture
 

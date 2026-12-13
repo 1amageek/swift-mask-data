@@ -12,7 +12,7 @@ The module translates standard bytes to LayoutIR without rounding signed coordin
 | [Package](../../DESIGN.md) | parent | Lossless standard interchange | Domain-neutral ownership | Unsupported semantics fail explicitly |
 | [BinaryCoding](BinaryCoding/DESIGN.md) | child | Bounded primitive coding | Standard byte representation | Own-reader round trips are insufficient |
 | [LibraryCodec](LibraryCodec/DESIGN.md) | child | Cell-scoped record composition | LayoutIR conversion | Modal values reset at cell boundaries |
-| [LayoutIO](../../../semiconductor-layout/Sources/LayoutIO/DESIGN.md) | used by | Exact LayoutIR geometry | Physical coordinate conversion | Consumer pins a verified revision |
+| [LayoutIO](../../../../Products/semiconductor-layout/Sources/LayoutIO/DESIGN.md) | used by | Exact LayoutIR geometry | Physical coordinate conversion | Consumer pins a verified revision |
 
 ## Architecture
 ```mermaid

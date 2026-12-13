@@ -5,7 +5,7 @@
 The package is the standard-mask-data boundary for independently usable design
 tools. It converts files into a stable intermediate representation and provides
 geometry operations without knowing how a project is scheduled or approved.
-The parent is the [LSI system design](../DESIGN.md). The changed LEF boundary is
+The parent is the [LSI system design](../../DESIGN.md). The changed LEF boundary is
 owned by the [LEF module design](Sources/LEF/DESIGN.md).
 
 ## Responsibilities and Boundaries
@@ -21,7 +21,7 @@ owned by the [LEF module design](Sources/LEF/DESIGN.md).
 
 | Design | Relationship | Contract Used | Summary | Cautions |
 |---|---|---|---|---|
-| [LSI](../DESIGN.md) | Parent | Exact standard data and explicit loss | Standalone platform composition | Codec success does not qualify a process |
+| [LSI](../../DESIGN.md) | Parent | Exact standard data and explicit loss | Standalone platform composition | Codec success does not qualify a process |
 | [LayoutIR](Sources/LayoutIR/DESIGN.md) | Child | Owned geometry and typed named via placements | Shared representation | Master resolution belongs to technology consumers |
 | [OASIS](Sources/OASIS/DESIGN.md) | Child | Standard binary coding and modal paths | Signed physical interchange | Independent-byte evidence is required |
 | [LEF](Sources/LEF/DESIGN.md) | Child | Typed parsing and geometry conversion | Physical interchange boundary | Off-grid source geometry is rejected |
@@ -114,5 +114,5 @@ Native adoption exercises shared unit-scale admission and coding plus standard
 OASIS writer/reader success and refusal. Prior codec and independent-oracle
 evidence retains its original scope. Exact graph, source hashes and execution
 results belong to the
-[compatibility evidence](../.verification/runs/s3-stageIII-20261013-2e1f3af7/s3m-mask/completion.json);
+[compatibility evidence](../../.verification/runs/s3-stageIII-20261013-2e1f3af7/s3m-mask/completion.json);
 this adoption does not establish process or release qualification.
