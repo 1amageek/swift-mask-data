@@ -116,3 +116,51 @@ evidence retains its original scope. Exact graph, source hashes and execution
 results belong to the
 [compatibility evidence](../../.verification/runs/s3-stageIII-20261013-2e1f3af7/s3m-mask/completion.json);
 this adoption does not establish process or release qualification.
+
+## Public source-floor prerequisite
+
+This snapshot preserves the implementation, tests, and resources at
+`83c926044838fe12f579bc9d2526a8e55899fa60`, with the public exact HTTPS
+CircuiteFoundation dependency exact `26.1021.1`, released at
+`7b5ab9cfcd89eccd04e98fb8355bd8ed4d5596c3`.
+It retains the published MIT license for repository-owned code and preserves
+existing source, resource, and third-party notices. The license does not grant
+rights to external model, compiler, or process artifacts.
+
+The technology schema retains ordered oxide-scoped antenna statements and
+qualified cut-layer enclosure arrays. Consumers must apply those exact laws or
+refuse them explicitly. The legacy single `enclosure` view returns a value only
+for one unqualified declaration. Legacy JSON migrates to the ordered array;
+conflicting old/new keys are rejected. New source output uses `enclosures`.
+Unsupported conditional enclosure forms and lossy geometry projections remain
+explicit failures; retention is not physical-rule or process qualification.
+See [Technology Enclosure](Sources/TechIR/TechnologyEnclosure/DESIGN.md),
+[Technology Antenna](Sources/TechIR/TechnologyAntenna/DESIGN.md), and
+[LEF Codec](Sources/LEF/Codec/DESIGN.md) for the owning contracts.
+
+Qualification is limited to the original native TechIR, LEF, and DEF tests and
+subsequent consuming Layout admission controls. It does not qualify all mask
+formats, editor/Metal execution, or foundry signoff. No parser implementation,
+test assertion, fixture, or runtime limit is changed by this prerequisite.
+
+## Stable dependency successor preparation
+
+This metadata successor preserves all implementation, test, resource, license
+and file-mode bytes from public `d23f9afd9c049cf06a12e307e4c26b4dd3ad216d`. Only
+the Foundation selector, dependency documentation and generated lock change.
+Fresh canonical HTTPS resolution records CF `26.1021.1` at
+`7b5ab9cfcd89eccd04e98fb8355bd8ed4d5596c3`, with the existing swift-crypto
+`4.5.1` and swift-asn1 `1.7.3` pins. The patch adds optional caller-controlled
+digest construction; the original initializer and absent-context coding
+semantics remain unchanged. This package adds no control context or new API use.
+
+Prior Native TechIR/LEF/DEF evidence on the original `26.1021.0` graph remains
+scoped to the unchanged implementation: 330 declarations in 60 suites, 323
+executed declarations and 550 expanded cases. Seven original LEF tests remain
+disabled because the external `LEF_REAL_TECHLEF_DIRECTORY` selector was absent.
+These guards and unexecuted external-technology claims are not removed or
+relabeled as fresh evidence. No mask runtime result on the successor graph is
+claimed. Metadata validation uses fresh canonical resolution, the exact public
+Foundation checkout and unchanged consumed API semantics; final consuming
+integration is qualified separately. This source-only pin adoption grants no
+all-format, editor/Metal or process approval.
