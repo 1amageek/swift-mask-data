@@ -5,6 +5,14 @@ manipulating semiconductor mask data. It provides format-specific codecs and a
 format-neutral layout/technology IR. It does not own a project lifecycle,
 design-flow scheduler, or foundry signoff policy.
 
+## Responsibility
+
+| swift-mask-data owns | swift-mask-data does not own |
+|---|---|
+| GDSII, OASIS, CIF, LEF, DEF, and DXF codecs | Project/workspace lifecycle |
+| Format-neutral `LayoutIR` and `TechIR` | Electrical extraction, LVS equivalence, or foundry signoff policy |
+| Exact mask geometry operations and format detection | Tool qualification, approval, or release authorization |
+
 ## Xcircuite integration
 
 [`Xcircuite`](https://github.com/1amageek/Xcircuite) is the umbrella runtime
