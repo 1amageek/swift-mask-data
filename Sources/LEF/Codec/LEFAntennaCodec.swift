@@ -2,7 +2,20 @@ import TechIR
 
 /// Validates and retains source laws without performing process antenna evaluation.
 enum LEFAntennaCodec {
-    static let commands: Set<String> = ["ANTENNAMODEL", "ANTENNADIFFAREARATIO", "ANTENNADIFFSIDEAREARATIO"]
+    static let commands = Set(IRTechAntennaStatement.RatioKind.allCases.map(command) + ["ANTENNAMODEL"])
+
+    private static func command(_ kind: IRTechAntennaStatement.RatioKind) -> String {
+        switch kind {
+        case .area: "ANTENNAAREARATIO"
+        case .diffusionArea: "ANTENNADIFFAREARATIO"
+        case .cumulativeArea: "ANTENNACUMAREARATIO"
+        case .cumulativeDiffusionArea: "ANTENNACUMDIFFAREARATIO"
+        case .sideArea: "ANTENNASIDEAREARATIO"
+        case .diffusionSideArea: "ANTENNADIFFSIDEAREARATIO"
+        case .cumulativeSideArea: "ANTENNACUMSIDEAREARATIO"
+        case .cumulativeDiffusionSideArea: "ANTENNACUMDIFFSIDEAREARATIO"
+        }
+    }
 
     static func read(_ tokens: [String], from start: Int) throws -> (statement: IRTechAntennaStatement, next: Int) {
         let command = tokens[start].uppercased()
@@ -18,11 +31,8 @@ enum LEFAntennaCodec {
             }
             statement = .model(oxide)
         } else {
-            let kind: IRTechAntennaStatement.RatioKind
-            switch command {
-            case "ANTENNADIFFAREARATIO": kind = .diffusionArea
-            case "ANTENNADIFFSIDEAREARATIO": kind = .diffusionSideArea
-            default: throw LEFError.unsupportedCommand(command)
+            guard let kind = IRTechAntennaStatement.RatioKind.allCases.first(where: { self.command($0) == command }) else {
+                throw LEFError.unsupportedCommand(command)
             }
             if values.count == 1, let token = values.first {
                 statement = .ratio(kind: kind, value: .scalar(try number(token, command: command)))
@@ -72,18 +82,19 @@ enum LEFAntennaCodec {
             guard layerType == .routing || layerType == .cut else {
                 throw LEFError.invalidStructure("Layer antenna declarations require ROUTING or CUT")
             }
-            if case .ratio(kind: .diffusionSideArea, value: _) = statement, layerType != .routing {
-                throw LEFError.invalidStructure("ANTENNADIFFSIDEAREARATIO requires ROUTING")
+            if case .ratio(let kind, _) = statement, kind.isSideArea, layerType != .routing {
+                throw LEFError.invalidStructure("\(command(kind)) requires ROUTING")
             }
             try validate(statement)
         }
     }
 
     private static func validate(_ statement: IRTechAntennaStatement) throws {
-        guard case .ratio(_, let value) = statement else { return }
+        guard case .ratio(let kind, let value) = statement else { return }
         switch value {
         case .scalar(let ratio): try validateNumber(ratio)
         case .piecewiseLinear(let points):
+            guard kind.isForDiffusion else { throw LEFError.invalidStructure("\(command(kind)) requires one scalar") }
             guard points.count >= 2 else { throw LEFError.invalidStructure("Antenna PWL requires at least two points") }
             var previous: Double?
             for point in points {
@@ -114,14 +125,13 @@ enum LEFAntennaCodec {
         switch statement {
         case .model(let oxide): return "  ANTENNAMODEL \(oxide.rawValue.uppercased()) ;"
         case .ratio(let kind, let value):
-            let command = kind == .diffusionArea ? "ANTENNADIFFAREARATIO" : "ANTENNADIFFSIDEAREARATIO"
             let text: String
             switch value {
             case .scalar(let ratio): text = String(ratio)
             case .piecewiseLinear(let points):
                 text = "PWL ( " + points.map { "( \($0.diffusionAreaSquareMicrons) \($0.ratio) )" }.joined(separator: " ") + " )"
             }
-            return "  \(command) \(text) ;"
+            return "  \(command(kind)) \(text) ;"
         }
     }
 }

@@ -61,17 +61,26 @@ struct LEFViaGenerationRuleTests {
         #expect(try JSONDecoder().decode(IRTechLibrary.self, from: JSONSerialization.data(withJSONObject: json)).viaGenerationRules.isEmpty)
     }
 
-    @Test(arguments: ["DEFAULT", "WIDTH", "RESISTANCE", "PROPERTY", "DIRECTION", "OVERHANG", "METALOVERHANG"])
+    @Test(arguments: ["DEFAULT", "WIDTH", "PROPERTY", "DIRECTION", "OVERHANG", "METALOVERHANG"])
     func optionalAndLegacyVariantsAreExplicitlyRefused(_ command: String) {
         let source: String
         switch command {
         case "DEFAULT": source = formula.replacingOccurrences(of: "GENERATE", with: "GENERATE DEFAULT")
         case "WIDTH": source = formula.replacingOccurrences(of: "ENCLOSURE 0.06 0.03 ;", with: "ENCLOSURE 0.06 0.03 ; WIDTH 0.1 TO 1 ;")
-        case "RESISTANCE": source = formula.replacingOccurrences(of: "END R", with: "RESISTANCE 20 ; END R")
         case "PROPERTY": source = formula.replacingOccurrences(of: "END R", with: "PROPERTY p 1 ; END R")
         default: source = formula.replacingOccurrences(of: "ENCLOSURE 0.06 0.03 ;", with: "\(command) 1 ;")
         }
         #expect(throws: LEFError.unsupportedCommand("\(command) in VIARULE GENERATE")) { _ = try read(source) }
+    }
+
+    @Test func resistancePerCutIsRetained() throws {
+        let document = try read(formula.replacingOccurrences(of: "END R", with: "RESISTANCE 20 ; END R"))
+        #expect(document.viaGenerationRules[0].cutResistanceOhms == 20)
+        #expect(try LEFLibraryReader.read(LEFLibraryWriter.write(document)).viaGenerationRules == document.viaGenerationRules)
+        #expect(try LEFTechIRConverter.toIRTechLibrary(document).viaGenerationRules == document.viaGenerationRules)
+        for value in ["-1", "x", "1 2", ""] {
+            #expect(throws: LEFError.self) { _ = try read(formula.replacingOccurrences(of: "END R", with: "RESISTANCE \(value) ; END R")) }
+        }
     }
 
     @Test func otherRuleFormsAndRuleContextsRefuse() {

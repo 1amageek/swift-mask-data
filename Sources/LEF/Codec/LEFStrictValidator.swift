@@ -15,25 +15,21 @@ enum LEFStrictValidator {
         "SPACINGTABLE", "PARALLELRUNLENGTH", "PROPERTY", "DEFAULTCAP", "MINFEATURE",
         "MANUFACTURINGGRID", "NAMESCASESENSITIVE", "CLEARANCEMEASURE", "USEMINSPACING", "NOWIREEXTENSIONATPIN",
         "CLASS", "SYMMETRY", "SIZE", "ORIGIN", "FOREIGN", "SITE", "FIXEDMASK", "SOURCE",
-        "EEQ", "USE", "SHAPE", "ANTENNADIFFAREA", "ANTENNAGATEAREA", "ANTENNAMODEL",
+        "EEQ", "USE", "SHAPE", "NETEXPR", "PREFERENCLOSURE", "MINIMUMCUT", "HEIGHT",
         "TAPERRULE", "LAYER", "RECT", "POLYGON", "PATH", "VIA", "CUTSIZE", "CUTSPACING",
         "ROWCOL", "VIARULE", "MASK", "MINIMUMDENSITY", "MAXIMUMDENSITY",
         "DENSITYCHECKWINDOW", "DENSITYCHECKSTEP"
-    ]).union(LEFUnitStatement.all.map(\.command)).union(LEFAntennaCodec.commands).union(LEFCurrentDensityCodec.commands)
-    // FIXME(INCOMPLETE_IMPLEMENTATION): Other layer antenna laws are not retained.
+    ]).union(LEFUnitStatement.all.map(\.command)).union(LEFAntennaCodec.commands).union(LEFPinAntennaCodec.commands).union(LEFCurrentDensityCodec.commands)
+    // FIXME(INCOMPLETE_IMPLEMENTATION): Antenna area factors and reductions and nondefault rules are not retained.
     // LEFLibraryReader refuses these commands during preflight; typed source/writer/
     // projection coverage and downstream rule admission are required before support.
     private static let unsupportedStatements: Set<String> = [
-        "NONDEFAULTRULE", "ANTENNAPARTIALMETALAREA",
-        "ANTENNAPARTIALMETALSIDEAREA", "ANTENNAPARTIALCUTAREA", "ANTENNAMAXAREACAR",
-        "ANTENNAMAXSIDEAREACAR", "ANTENNAMAXCUTCAR", "ANTENNACUMDIFFSIDEAREARATIO",
-        "ANTENNACUMROUTINGAREARATIO",
-        "ANTENNAAREARATIO", "ANTENNASIDEAREARATIO", "ANTENNAAREAFACTOR",
-        "ANTENNACUMAREARATIO", "ANTENNADIFFAREAFACTOR", "MINIMUMCUT"
+        "NONDEFAULTRULE", "ANTENNAAREAFACTOR", "ANTENNASIDEAREAFACTOR", "ANTENNACUMROUTINGPLUSCUT",
+        "ANTENNAGATEPLUSDIFF", "ANTENNAAREAMINUSDIFF", "ANTENNAAREADIFFREDUCEPWL"
     ]
     private static let numericCommands: Set<String> = [
         "PITCH", "WIDTH", "SPACING", "OFFSET", "EDGECAPACITANCE", "THICKNESS",
-        "MINWIDTH", "MAXWIDTH", "AREA", "ANTENNADIFFAREA", "ANTENNAGATEAREA",
+        "MINWIDTH", "MAXWIDTH", "AREA", "HEIGHT",
         "DEFAULTCAP", "MINFEATURE", "MANUFACTURINGGRID", "PARALLELRUNLENGTH",
         "MINIMUMDENSITY", "MAXIMUMDENSITY", "DENSITYCHECKSTEP"
     ]
@@ -42,18 +38,19 @@ enum LEFStrictValidator {
     ]
     // Match contexts implemented by the reader, so accepted statements cannot be skipped.
     private static let retainedStatementsByScope: [String: Set<String>] = [
-        "LIBRARY": ["VERSION", "BUSBITCHARS", "DIVIDERCHAR", "PROPERTY", "MANUFACTURINGGRID", "USEMINSPACING", "NOWIREEXTENSIONATPIN"],
+        "LIBRARY": ["VERSION", "NAMESCASESENSITIVE", "BUSBITCHARS", "DIVIDERCHAR", "PROPERTY", "MANUFACTURINGGRID", "USEMINSPACING", "NOWIREEXTENSIONATPIN"],
         "UNITS": Set(["DATABASE"]).union(LEFUnitStatement.all.map(\.command)),
-        "LAYER": ["TYPE", "DIRECTION", "PITCH", "WIDTH", "SPACING", "OFFSET", "RESISTANCE",
+        "LAYER": Set(["TYPE", "DIRECTION", "PITCH", "WIDTH", "SPACING", "OFFSET", "RESISTANCE",
                   "CAPACITANCE", "EDGECAPACITANCE", "THICKNESS", "MINWIDTH", "MAXWIDTH", "AREA", "MINENCLOSEDAREA",
                   "ENCLOSURE", "SPACINGTABLE", "MINIMUMDENSITY", "MAXIMUMDENSITY",
-                  "DENSITYCHECKWINDOW", "DENSITYCHECKSTEP", "PROPERTY", "ANTENNAMODEL",
-                  "ANTENNADIFFAREARATIO", "ANTENNADIFFSIDEAREARATIO", "DCCURRENTDENSITY", "ACCURRENTDENSITY"],
+                  "DENSITYCHECKWINDOW", "DENSITYCHECKSTEP", "PROPERTY",
+                  "PREFERENCLOSURE", "MINIMUMCUT", "HEIGHT"])
+            .union(LEFAntennaCodec.commands).union(LEFCurrentDensityCodec.commands),
         "VIA": ["LAYER", "RECT", "POLYGON", "VIARULE", "CUTSIZE", "CUTSPACING", "ENCLOSURE",
                 "ROWCOL", "RESISTANCE"],
         "SITE": ["CLASS", "SYMMETRY", "SIZE"],
         "MACRO": ["CLASS", "SIZE", "SYMMETRY", "ORIGIN", "FOREIGN", "SITE", "EEQ", "SOURCE", "FIXEDMASK", "PROPERTY"],
-        "PIN": ["DIRECTION", "USE", "SHAPE", "ANTENNADIFFAREA", "ANTENNAGATEAREA", "ANTENNAMODEL", "TAPERRULE", "PROPERTY"],
+        "PIN": Set(["DIRECTION", "USE", "SHAPE", "NETEXPR", "TAPERRULE", "PROPERTY"]).union(LEFPinAntennaCodec.commands),
         "PORT": ["CLASS", "LAYER", "WIDTH", "RECT", "POLYGON", "PATH", "VIA"],
         "OBS": ["LAYER", "WIDTH", "RECT", "POLYGON", "PATH"]
     ]
@@ -144,6 +141,31 @@ enum LEFStrictValidator {
                 index = parsed.next
                 continue
             }
+            if ["PORT", "OBS"].contains(scopeKind), command == "LAYER" {
+                index = try LEFGeometryLayerCodec.read(tokens, from: index).next
+                continue
+            }
+            if scopeKind == "LAYER", command == "SPACING" {
+                let parsed = try LEFCutRuleCodec.readSpacing(tokens, from: index)
+                let key = switch parsed.spacing { case .unconditional: "SPACING"; case .adjacentCuts: "SPACING ADJACENTCUTS" }
+                guard let scopeIndex = scopes.indices.last, scopes[scopeIndex].statements.insert(key).inserted else {
+                    throw LEFError.unsupportedCommand("repeated \(key) in LAYER")
+                }
+                index = parsed.next
+                continue
+            }
+            if scopeKind == "LAYER", command == "MINIMUMCUT" {
+                index = try LEFCutRuleCodec.readMinimumCut(tokens, from: index).next
+                continue
+            }
+            if scopeKind == "LAYER", command == "PREFERENCLOSURE" {
+                index = try LEFLayerEnclosureCodec.readPreferred(tokens, from: index).next
+                continue
+            }
+            if scopeKind == "PIN", LEFPinAntennaCodec.commands.contains(command) {
+                index = try LEFPinAntennaCodec.read(tokens, from: index).next
+                continue
+            }
             if scopeKind == "LAYER", command == "ENCLOSURE" {
                 index = try LEFLayerEnclosureCodec.read(tokens, from: index).next
                 continue
@@ -205,14 +227,21 @@ enum LEFStrictValidator {
     static func validate(_ layer: LEFLayerDef) throws {
         try LEFAntennaCodec.validate(layer.antennaStatements, layerType: layer.type)
         try LEFLayerEnclosureCodec.validate(layer.enclosures, layerType: layer.type)
+        try LEFLayerEnclosureCodec.validate(preferred: layer.preferredEnclosures, layerType: layer.type)
+        try LEFCutRuleCodec.validate(layer)
+        if let height = layer.height, !height.isFinite || height < 0 {
+            throw LEFError.invalidNumber(command: "HEIGHT", value: String(height))
+        }
         try LEFLayerResistanceCodec.validate(layer)
         try LEFCurrentDensityCodec.validate(layer)
         try LEFMinimumEnclosedAreaCodec.validate(layer)
         if let table = layer.spacingTable {
-            guard layer.spacing == nil else {
-                throw LEFError.invalidStructure("Unqualified SPACING cannot coexist with SPACINGTABLE")
-            }
             try LEFSpacingTableValidation.validate(table)
+            // The standard admits one of the two statements. A scalar that no table value undercuts adds nothing,
+            // so both are retained; any other pair has no defined meaning.
+            if let spacing = layer.spacing, table.widthEntries.contains(where: { $0.spacings.contains { $0 < spacing } }) {
+                throw LEFError.invalidStructure("SPACING exceeds a value of the SPACINGTABLE")
+            }
         }
         for (command, value) in [("PITCH", layer.pitch), ("OFFSET", layer.offset)] {
             if let value, !value.x.isFinite || !value.y.isFinite {
@@ -342,8 +371,8 @@ enum LEFStrictValidator {
                 throw LEFError.invalidStructure("WIDTH requires one value outside a spacing table")
             }
             try requireNumbers(values, command: command)
-        case "SPACING", "EDGECAPACITANCE", "THICKNESS", "MINWIDTH", "MAXWIDTH", "AREA", "MINENCLOSEDAREA",
-             "ANTENNADIFFAREA", "ANTENNAGATEAREA", "MANUFACTURINGGRID":
+        case "EDGECAPACITANCE", "THICKNESS", "MINWIDTH", "MAXWIDTH", "AREA", "MINENCLOSEDAREA",
+             "HEIGHT", "MANUFACTURINGGRID":
             guard values.count == 1 else {
                 throw LEFError.invalidStructure("\(command) requires one supported scalar value")
             }
@@ -424,8 +453,16 @@ enum LEFStrictValidator {
             guard values.allSatisfy({ ["X", "Y", "R90"].contains($0.uppercased()) }) else {
                 throw LEFError.invalidStructure("unrepresentable SYMMETRY")
             }
-        case "LAYER", "SITE", "EEQ", "SOURCE", "ANTENNAMODEL", "TAPERRULE", "VIARULE", "BUSBITCHARS", "DIVIDERCHAR":
+        case "LAYER", "SITE", "EEQ", "SOURCE", "TAPERRULE", "VIARULE", "BUSBITCHARS", "DIVIDERCHAR":
             guard values.count == 1 else { throw LEFError.missingValue(command: command) }
+        case "NAMESCASESENSITIVE":
+            guard values.count == 1, values[0].uppercased() == "ON" else {
+                throw LEFError.unsupportedCommand("NAMESCASESENSITIVE other than ON")
+            }
+        case "NETEXPR":
+            guard values.count == 1, values[0].hasPrefix("\""), values[0].count >= 2 else {
+                throw LEFError.invalidStructure("NETEXPR requires one quoted string")
+            }
         case "FIXEDMASK":
             guard values.isEmpty else { throw LEFError.invalidStructure("FIXEDMASK takes no values") }
         case "MINIMUMDENSITY", "MAXIMUMDENSITY":

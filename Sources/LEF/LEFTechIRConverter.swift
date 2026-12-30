@@ -18,6 +18,8 @@ public enum LEFTechIRConverter {
         for lefLayer in doc.layers {
             try LEFAntennaCodec.validate(lefLayer.antennaStatements, layerType: lefLayer.type)
             try LEFLayerEnclosureCodec.validate(lefLayer.enclosures, layerType: lefLayer.type)
+            try LEFLayerEnclosureCodec.validate(preferred: lefLayer.preferredEnclosures, layerType: lefLayer.type)
+            try LEFCutRuleCodec.validate(lefLayer)
             try LEFLayerResistanceCodec.validate(lefLayer)
             try LEFCurrentDensityCodec.validate(lefLayer)
             try LEFMinimumEnclosedAreaCodec.validate(lefLayer)
@@ -107,7 +109,11 @@ public enum LEFTechIRConverter {
             antennaStatements: lef.antennaStatements,
             enclosures: lef.enclosures,
             cutResistanceOhms: lef.cutResistanceOhms,
-            currentDensityLimits: lef.currentDensityLimits
+            currentDensityLimits: lef.currentDensityLimits,
+            preferredEnclosures: lef.preferredEnclosures,
+            adjacentCutSpacings: lef.adjacentCutSpacings,
+            minimumCuts: lef.minimumCuts,
+            height: lef.height
         )
     }
 
@@ -177,7 +183,11 @@ public enum LEFTechIRConverter {
             enclosures: ir.enclosures,
             cutResistanceOhms: ir.cutResistanceOhms,
             currentDensityLimits: ir.currentDensityLimits,
-            minimumEnclosedAreas: rules.compactMap { $0.layerName == ir.name ? $0.minEnclosedArea : nil }
+            minimumEnclosedAreas: rules.compactMap { $0.layerName == ir.name ? $0.minEnclosedArea : nil },
+            preferredEnclosures: ir.preferredEnclosures,
+            adjacentCutSpacings: ir.adjacentCutSpacings,
+            minimumCuts: ir.minimumCuts,
+            height: ir.height
         )
     }
 

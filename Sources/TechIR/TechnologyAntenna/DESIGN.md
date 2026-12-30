@@ -37,9 +37,10 @@ applies to following statements until the next switch. Repeated statements remai
 retained; the last ratio of a given kind within an oxide defines its effective
 law. No second resolved copy is stored and explicit model absence remains absent.
 
-`diffusionArea` uses metal area for routing and cut area for cut layers;
-`diffusionSideArea` uses routing metal sidewall area only. Both limit the ratio
-for a conductor connected to diffusion. Scalar ratios and piecewise-linear laws
+Area kinds use metal area for routing and cut area for cut layers; side-area kinds
+use routing metal sidewall area only. Diffusion kinds limit a conductor connected
+to diffusion; the other kinds limit one that is not, and admit a scalar only.
+Cumulative kinds add the ratios of the layers below. Scalar ratios and piecewise-linear laws
 remain distinguishable. PWL points retain diffusion area in square microns and
 unitless ratio. Scalar values and all PWL coordinates are finite, nonnegative
 and within the reference grammar's signed 64-bit numeric magnitude. PWL requires

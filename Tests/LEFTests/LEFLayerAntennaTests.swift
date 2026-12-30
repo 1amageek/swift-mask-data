@@ -72,10 +72,26 @@ struct LEFLayerAntennaTests {
 
     @Test func sidewallRequiresRoutingAndOtherLawsRemainUnsupported() {
         #expect(throws: LEFError.self) { _ = try read("ANTENNADIFFSIDEAREARATIO 1 ;", type: "CUT") }
-        for command in ["ANTENNAAREARATIO", "ANTENNASIDEAREARATIO", "ANTENNACUMDIFFAREARATIO", "ANTENNAAREAFACTOR"] {
+        #expect(throws: LEFError.self) { _ = try read("ANTENNACUMSIDEAREARATIO 1 ;", type: "CUT") }
+        for command in ["ANTENNAAREAFACTOR", "ANTENNASIDEAREAFACTOR", "ANTENNACUMROUTINGPLUSCUT", "ANTENNAGATEPLUSDIFF",
+                        "ANTENNAAREAMINUSDIFF", "ANTENNAAREADIFFREDUCEPWL"] {
             #expect(throws: LEFError.unsupportedCommand(command)) { _ = try read("\(command) 1 ;") }
         }
         #expect(throws: LEFError.self) { _ = try LEFLibraryReader.read(Data("ANTENNAMODEL OXIDE1 ; END LIBRARY".utf8)) }
+    }
+
+    @Test(arguments: IRTechAntennaStatement.RatioKind.allCases)
+    func everyRatioKindRoundTrips(_ kind: IRTechAntennaStatement.RatioKind) throws {
+        var document = try read("")
+        document.layers[0].antennaStatements = [.model(.oxide1), .ratio(kind: kind, value: .scalar(20))]
+        #expect(try LEFLibraryReader.read(LEFLibraryWriter.write(document)).layers == document.layers)
+        document.layers[0].antennaStatements = [.ratio(kind: kind, value: .piecewiseLinear([
+            .init(diffusionAreaSquareMicrons: 0, ratio: 20), .init(diffusionAreaSquareMicrons: 100, ratio: 50000)]))]
+        if kind.isForDiffusion {
+            #expect(try LEFLibraryReader.read(LEFLibraryWriter.write(document)).layers == document.layers)
+        } else {
+            #expect(throws: LEFError.self) { _ = try LEFLibraryWriter.write(document) }
+        }
     }
 
     @Test func invalidOwnedValuesFailWriterAndProjection() throws {

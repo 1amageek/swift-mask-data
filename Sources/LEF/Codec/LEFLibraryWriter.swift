@@ -19,6 +19,7 @@ public enum LEFLibraryWriter {
         lines.append("VERSION \(doc.version) ;")
         lines.append("")
 
+        if doc.declaresCaseSensitiveNames { lines.append("NAMESCASESENSITIVE ON ;") }
         if let bc = doc.busbitChars {
             lines.append("BUSBITCHARS \"\(bc)\" ;")
         }
@@ -129,6 +130,7 @@ public enum LEFLibraryWriter {
         if let s = layer.spacing {
             lines.append("  SPACING \(formatNum(s)) ;")
         }
+        lines.append(contentsOf: layer.adjacentCutSpacings.map { LEFCutRuleCodec.write($0) })
         if let o = layer.offset {
             lines.append("  OFFSET \(formatAxis(o)) ;")
         }
@@ -143,6 +145,9 @@ public enum LEFLibraryWriter {
         }
         if let ec = layer.edgeCapacitance {
             lines.append("  EDGECAPACITANCE \(formatNum(ec)) ;")
+        }
+        if let height = layer.height {
+            lines.append("  HEIGHT \(formatNum(height)) ;")
         }
         if let t = layer.thickness {
             lines.append("  THICKNESS \(formatNum(t)) ;")
@@ -160,6 +165,8 @@ public enum LEFLibraryWriter {
             lines.append("  MINENCLOSEDAREA \(area) ;")
         }
         lines.append(contentsOf: layer.enclosures.map { LEFLayerEnclosureCodec.write($0) })
+        lines.append(contentsOf: layer.preferredEnclosures.map { LEFLayerEnclosureCodec.writePreferred($0) })
+        lines.append(contentsOf: layer.minimumCuts.map { LEFCutRuleCodec.write($0) })
         if let tbl = layer.spacingTable {
             writeSpacingTable(tbl, to: &lines)
         }
@@ -283,7 +290,7 @@ public enum LEFLibraryWriter {
         if !macro.obs.isEmpty {
             lines.append("  OBS")
             for port in macro.obs {
-                lines.append("    LAYER \(port.layerName) ;")
+                lines.append("    " + (try LEFGeometryLayerCodec.write(port)))
                 for r in port.rects {
                     var rectStr = "      RECT"
                     if let m = r.mask { rectStr += " MASK \(m)" }
@@ -312,15 +319,11 @@ public enum LEFLibraryWriter {
         if let shape = pin.shape {
             lines.append("    SHAPE \(shape.rawValue) ;")
         }
-        if let ada = pin.antennaDiffArea {
-            lines.append("    ANTENNADIFFAREA \(formatNum(ada)) ;")
+        if let expression = pin.netExpression {
+            guard !expression.contains("\"") else { throw LEFError.invalidStructure("NETEXPR contains a quote") }
+            lines.append("    NETEXPR \"\(expression)\" ;")
         }
-        if let aga = pin.antennaGateArea {
-            lines.append("    ANTENNAGATEAREA \(formatNum(aga)) ;")
-        }
-        if let am = pin.antennaModel {
-            lines.append("    ANTENNAMODEL \(am) ;")
-        }
+        for statement in pin.antennaStatements { lines.append(try LEFPinAntennaCodec.write(statement)) }
         if let tr = pin.taperrule {
             lines.append("    TAPERRULE \(tr) ;")
         }
@@ -332,7 +335,7 @@ public enum LEFLibraryWriter {
             if let pc = port.portClass {
                 lines.append("      CLASS \(pc.rawValue) ;")
             }
-            lines.append("      LAYER \(port.layerName) ;")
+            lines.append("      " + (try LEFGeometryLayerCodec.write(port)))
             for r in port.rects {
                 var rectStr = "        RECT"
                 if let m = r.mask { rectStr += " MASK \(m)" }

@@ -14,7 +14,7 @@ enum LEFViaGenerationCodec {
         }
         func expect(_ command: String) throws {
             guard index < tokens.count else { throw LEFError.missingValue(command: command) }
-            try refuseVariant(tokens[index])
+            if tokens[index].uppercased() != command { try refuseVariant(tokens[index]) }
             guard tokens[index].uppercased() == command else {
                 throw LEFError.invalidStructure("Expected \(command) in VIARULE GENERATE, received \(tokens[index])")
             }
@@ -71,12 +71,14 @@ enum LEFViaGenerationCodec {
         let cut = try layerName()
         let rect = try numbers("RECT", count: 4)
         let spacing = try numbers("SPACING", count: 2, separator: "BY")
+        let resistance = index < tokens.count && tokens[index].uppercased() == "RESISTANCE"
+            ? try numbers("RESISTANCE", count: 1)[0] : nil
         try expect("END")
         let endName = try atom()
         guard endName == name else { throw LEFError.mismatchedEnd(expected: name, actual: endName) }
         let rule = IRTechViaGenerationRule(name: name, routingLayers: routing, cutLayerName: cut,
             cutRectangle: .init(x1: rect[0], y1: rect[1], x2: rect[2], y2: rect[3]),
-            cutCenterSpacing: .xy(x: spacing[0], y: spacing[1]))
+            cutCenterSpacing: .xy(x: spacing[0], y: spacing[1]), cutResistanceOhms: resistance)
         try validateValue(rule)
         return (rule, index)
     }
@@ -115,6 +117,9 @@ enum LEFViaGenerationCodec {
         guard [rect.x1, rect.y1, rect.x2, rect.y2].allSatisfy(\.isFinite), rect.x1 < rect.x2, rect.y1 < rect.y2 else {
             throw LEFError.invalidGeometry("VIARULE cut RECT requires finite coordinates and positive extents")
         }
+        if let resistance = rule.cutResistanceOhms, !resistance.isFinite || resistance < 0 {
+            throw LEFError.invalidNumber(command: "VIARULE RESISTANCE", value: String(resistance))
+        }
         guard case .xy(let x, let y) = rule.cutCenterSpacing, x.isFinite, y.isFinite, x > 0, y > 0 else {
             throw LEFError.invalidNumber(command: "VIARULE SPACING", value: "requires explicit finite positive X/Y center spacing")
         }
@@ -146,6 +151,7 @@ enum LEFViaGenerationCodec {
         lines.append("  LAYER \(rule.cutLayerName) ;")
         lines.append("  RECT \(rect.x1) \(rect.y1) \(rect.x2) \(rect.y2) ;")
         lines.append("  SPACING \(rule.cutCenterSpacing.x) BY \(rule.cutCenterSpacing.y) ;")
+        if let resistance = rule.cutResistanceOhms { lines.append("  RESISTANCE \(resistance) ;") }
         lines.append("END \(rule.name)")
         return lines
     }

@@ -422,23 +422,22 @@ struct LEFPinExtendedTests {
         let doc = try LEFLibraryReader.read(Data(lef.utf8))
         let pin = doc.macros[0].pins[0]
         #expect(pin.shape == .abutment)
-        #expect(pin.antennaDiffArea == 0.5)
-        #expect(pin.antennaGateArea == 0.3)
+        #expect(pin.antennaStatements.contains(.value(.diffusionArea, 0.5, layerName: nil)))
+        #expect(pin.antennaStatements.contains(.value(.gateArea, 0.3, layerName: nil)))
     }
 
     @Test func pinShapeRoundTrip() throws {
         let doc = LEFDocument(
             macros: [LEFMacroDef(name: "INV", pins: [
                 LEFPinDef(name: "A", shape: .ring,
-                          antennaDiffArea: 1.5, antennaGateArea: 0.8)
+                          antennaStatements: [.value(.diffusionArea, 1.5, layerName: nil), .value(.gateArea, 0.8, layerName: nil)])
             ])]
         )
         let data = try LEFLibraryWriter.write(doc)
         let result = try LEFLibraryReader.read(data)
         let pin = result.macros[0].pins[0]
         #expect(pin.shape == .ring)
-        #expect(pin.antennaDiffArea == 1.5)
-        #expect(pin.antennaGateArea == 0.8)
+        #expect(pin.antennaStatements == [.value(.diffusionArea, 1.5, layerName: nil), .value(.gateArea, 0.8, layerName: nil)])
     }
 }
 
@@ -516,7 +515,7 @@ struct LEFMacroExtendedTests {
                     LEFPinDef(name: "A", direction: .input, use: .signal, shape: .abutment,
                               ports: [LEFPort(layerName: "metal1",
                                              rects: [LEFRect(x1: 0, y1: 0, x2: 0.14, y2: 0.28)])],
-                              antennaDiffArea: 0.5),
+                              antennaStatements: [.value(.diffusionArea, 0.5, layerName: nil)]),
                     LEFPinDef(name: "VDD", direction: .inout_, use: .power,
                               ports: [LEFPort(layerName: "metal1",
                                              rects: [LEFRect(x1: 0, y1: 2.4, x2: 1.4, y2: 2.8)])]),
@@ -551,7 +550,7 @@ struct LEFMacroExtendedTests {
         #expect(macro.properties.count == 1)
         #expect(macro.pins.count == 2)
         #expect(macro.pins[0].shape == LEFPinDef.PinShape.abutment)
-        #expect(macro.pins[0].antennaDiffArea == 0.5)
+        #expect(macro.pins[0].antennaStatements == [.value(.diffusionArea, 0.5, layerName: nil)])
         #expect(macro.obs.count == 1)
     }
 }
@@ -687,8 +686,8 @@ struct LEFKLayoutCompatTests {
         #expect(inv.site == "unit")
         #expect(inv.pins.count == 4)
         #expect(inv.pins[0].shape == .abutment)
-        #expect(inv.pins[0].antennaDiffArea == 0.0456)
-        #expect(inv.pins[0].antennaGateArea == 0.0228)
+        #expect(inv.pins[0].antennaStatements.contains(.value(.diffusionArea, 0.0456, layerName: nil)))
+        #expect(inv.pins[0].antennaStatements.contains(.value(.gateArea, 0.0228, layerName: nil)))
         #expect(inv.obs.count == 1)
         #expect(inv.obs[0].rects.count == 2)
 

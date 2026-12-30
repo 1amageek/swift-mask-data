@@ -52,6 +52,9 @@ JSON's singular `enclosure` migrates into a one-element array; new JSON emits on
 Missing legacy fields remain an empty array. The old `LEFEnclosure` name aliases
 the same value type instead of maintaining a second physical schema.
 
+`IRTechPreferredEnclosure` states an enclosure that improves yield. A layout that does not meet it stays
+legal. It is therefore stored apart from the required declarations and must not strengthen them.
+
 LEF-to-TechIR projection retains the exact array and generates no legacy scalar
 `IRTechLibrary.enclosureRules`: even a symmetric pair lacks exact adjacent
 routing-layer identities at that old projection boundary. Existing scalar rule

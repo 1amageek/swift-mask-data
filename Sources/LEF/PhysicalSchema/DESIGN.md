@@ -52,6 +52,13 @@ quantity is a total-via resistance. These optional values have disjoint layer
 contexts and cannot coexist. Legacy resistance JSON is never reinterpreted as a
 cut quantity. [Codec](../Codec/DESIGN.md) owns source validation and spelling.
 
+Preferred enclosures, conditional cut spacings and wide-metal cut rules have their own arrays, defined by
+[TechnologyEnclosure](../../TechIR/TechnologyEnclosure/DESIGN.md) and [TechnologyCut](../../TechIR/TechnologyCut/DESIGN.md).
+`height` is the distance in microns from the substrate to the bottom of the layer.
+
+LEFPort retains the spacing condition of its shapes: a least distance, or a width that spacing rules assume.
+The condition replaces the layer rules around these shapes only. `admitsSupplyRouting` retains EXCEPTPGNET.
+
 Unit-bearing scalar current-density arrays use [TechnologyCurrentDensity](../../TechIR/TechnologyCurrentDensity/DESIGN.md); electrical signoff owns their evaluation independently of geometric legality.
 
 ## Verification and Change Impact

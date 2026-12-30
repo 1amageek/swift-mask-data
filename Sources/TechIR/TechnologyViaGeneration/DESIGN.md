@@ -48,8 +48,11 @@ components are finite signed values; rectangle coordinates are finite with
 positive extents; center spacing components are finite positive. No integer-grid
 rounding or legality inference occurs. Rules are ordered; duplicate rule names
 are refused, while a fixed VIA may share a rule name in its separate namespace.
-The name DEFAULT is reserved. Non-GENERATE rules and DEFAULT/WIDTH/RESISTANCE/
+The name DEFAULT is reserved. Non-GENERATE rules and DEFAULT/WIDTH/
 PROPERTY/obsolete DIRECTION variants remain explicit unsupported source failures.
+
+The optional resistance per cut is finite, nonnegative and in ohms. Its absence leaves the value of the
+cut layer in force; it is never copied from there.
 
 Roots retain the same owned Sendable/Codable records. Legacy roots without the
 array decode empty. Invalid raw JSON and nonthrowing reverse conversion preserve

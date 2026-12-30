@@ -1,6 +1,14 @@
 import TechIR
 
 public struct LEFLayerDef: Hashable, Sendable, Codable {
+    /// Enclosures that improve yield and that legality does not require.
+    public var preferredEnclosures: [IRTechPreferredEnclosure]
+    /// Conditional cut spacings that add to `spacing`; empty on routing layers.
+    public var adjacentCutSpacings: [IRTechAdjacentCutSpacing]
+    /// Cut counts for vias on wide metal of this routing layer; empty on cut layers.
+    public var minimumCuts: [IRTechWideMetalCutRule]
+    /// The distance in microns from the substrate to the bottom of the layer.
+    public var height: Double?
     public var currentDensityLimits: [IRTechCurrentDensityLimit]
     public var antennaStatements: [IRTechAntennaStatement]
     public var properties: [IRTechPropertyAssignment]
@@ -78,7 +86,15 @@ public struct LEFLayerDef: Hashable, Sendable, Codable {
                 enclosures: [IRTechLayerEnclosure] = [],
                 cutResistanceOhms: Double? = nil,
                 currentDensityLimits: [IRTechCurrentDensityLimit] = [],
-                minimumEnclosedAreas: [Double] = []) {
+                minimumEnclosedAreas: [Double] = [],
+                preferredEnclosures: [IRTechPreferredEnclosure] = [],
+                adjacentCutSpacings: [IRTechAdjacentCutSpacing] = [],
+                minimumCuts: [IRTechWideMetalCutRule] = [],
+                height: Double? = nil) {
+        self.preferredEnclosures = preferredEnclosures
+        self.adjacentCutSpacings = adjacentCutSpacings
+        self.minimumCuts = minimumCuts
+        self.height = height
         self.minimumEnclosedAreas = minimumEnclosedAreas
         self.currentDensityLimits = currentDensityLimits
         self.antennaStatements = antennaStatements
@@ -110,11 +126,15 @@ public struct LEFLayerDef: Hashable, Sendable, Codable {
     private enum LegacyCodingKeys: String, CodingKey { case enclosure }
 
     private enum CodingKeys: String, CodingKey {
-        case minimumEnclosedAreas, antennaStatements, currentDensityLimits, properties, subtype, name, type, direction, pitch, width, spacing, offset, resistance, cutResistanceOhms, capacitance, edgeCapacitance, thickness, minwidth, maxwidth, area, enclosures, spacingTable, minimumDensity, maximumDensity, densityCheckWindow, densityCheckStep
+        case preferredEnclosures, adjacentCutSpacings, minimumCuts, height, minimumEnclosedAreas, antennaStatements, currentDensityLimits, properties, subtype, name, type, direction, pitch, width, spacing, offset, resistance, cutResistanceOhms, capacitance, edgeCapacitance, thickness, minwidth, maxwidth, area, enclosures, spacingTable, minimumDensity, maximumDensity, densityCheckWindow, densityCheckStep
     }
 
     public init(from decoder: any Decoder) throws {
         let values = try decoder.container(keyedBy: CodingKeys.self)
+        preferredEnclosures = try values.decodeIfPresent([IRTechPreferredEnclosure].self, forKey: .preferredEnclosures) ?? []
+        adjacentCutSpacings = try values.decodeIfPresent([IRTechAdjacentCutSpacing].self, forKey: .adjacentCutSpacings) ?? []
+        minimumCuts = try values.decodeIfPresent([IRTechWideMetalCutRule].self, forKey: .minimumCuts) ?? []
+        height = try values.decodeIfPresent(Double.self, forKey: .height)
         minimumEnclosedAreas = try values.decodeIfPresent([Double].self, forKey: .minimumEnclosedAreas) ?? []
         currentDensityLimits = try values.decodeIfPresent([IRTechCurrentDensityLimit].self, forKey: .currentDensityLimits) ?? []
         antennaStatements = try values.decodeIfPresent([IRTechAntennaStatement].self, forKey: .antennaStatements) ?? []

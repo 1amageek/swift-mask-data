@@ -82,6 +82,10 @@ public enum LEFLibraryReader {
                 if let prop = prop { doc.properties.append(prop) }
                 i = next
 
+            case "NAMESCASESENSITIVE":
+                doc.declaresCaseSensitiveNames = true
+                i = skipSemicolon(tokens, i + 2)
+
             case "MANUFACTURINGGRID":
                 doc.manufacturingGrid = Double(tokens[i + 1])
                 i = skipSemicolon(tokens, i + 2)
@@ -176,6 +180,10 @@ public enum LEFLibraryReader {
         var area: Double?
         var minimumEnclosedAreas: [Double] = []
         var enclosures: [IRTechLayerEnclosure] = []
+        var preferredEnclosures: [IRTechPreferredEnclosure] = []
+        var adjacentCutSpacings: [IRTechAdjacentCutSpacing] = []
+        var minimumCuts: [IRTechWideMetalCutRule] = []
+        var height: Double?
         var spacingTable: LEFSpacingTable?
         var minimumDensity: Double?
         var maximumDensity: Double?
@@ -205,7 +213,9 @@ public enum LEFLibraryReader {
                                     cutResistanceOhms: cutResistanceOhms,
                                     currentDensityLimits: try currentDensityStatements.map {
                                         try LEFCurrentDensityCodec.makeLimit(kind: $0.kind, value: $0.value, layerType: type)
-                                    }, minimumEnclosedAreas: minimumEnclosedAreas), i)
+                                    }, minimumEnclosedAreas: minimumEnclosedAreas,
+                                    preferredEnclosures: preferredEnclosures, adjacentCutSpacings: adjacentCutSpacings,
+                                    minimumCuts: minimumCuts, height: height), i)
             }
 
             if LEFCurrentDensityCodec.commands.contains(upper) {
@@ -253,10 +263,23 @@ public enum LEFLibraryReader {
                 if i < tokens.count { width = Double(tokens[i]); i += 1 }
                 i = skipSemicolon(tokens, i)
             case "SPACING":
-                i += 1
-                if i < tokens.count { spacing = Double(tokens[i]); i += 1 }
-                i = skipToSemicolon(tokens, i)
-                i = skipSemicolon(tokens, i)
+                let parsed = try LEFCutRuleCodec.readSpacing(tokens, from: i)
+                switch parsed.spacing {
+                case .unconditional(let value): spacing = value
+                case .adjacentCuts(let rule): adjacentCutSpacings.append(rule)
+                }
+                i = parsed.next
+            case "MINIMUMCUT":
+                let parsed = try LEFCutRuleCodec.readMinimumCut(tokens, from: i)
+                minimumCuts.append(parsed.rule)
+                i = parsed.next
+            case "PREFERENCLOSURE":
+                let parsed = try LEFLayerEnclosureCodec.readPreferred(tokens, from: i)
+                preferredEnclosures.append(parsed.enclosure)
+                i = parsed.next
+            case "HEIGHT":
+                height = try validatedDouble(tokens[i + 1], command: upper)
+                i = skipSemicolon(tokens, i + 2)
             case "OFFSET":
                 i += 1
                 let first = try validatedDouble(tokens[i], command: upper)
@@ -360,13 +383,6 @@ public enum LEFLibraryReader {
                 properties.append(contentsOf: parsed.properties)
                 try LEFLayerPropertyCodec.validate(properties, definitions: definitions)
                 i = parsed.next
-            // FIXME(INCOMPLETE_IMPLEMENTATION): Other layer antenna laws and minimum-cut
-            // rules lack retained schemas; production preflight refuses them. Source,
-            // writer and projection validation must exist before these branches are admitted.
-            case "ANTENNACUMDIFFSIDEAREARATIO", "ANTENNACUMROUTINGAREARATIO", "ANTENNAAREARATIO",
-                 "ANTENNASIDEAREARATIO", "ANTENNAAREAFACTOR", "ANTENNACUMAREARATIO",
-                 "ANTENNADIFFAREAFACTOR", "MINIMUMCUT":
-                throw LEFError.unsupportedCommand(upper)
             default:
                 i += 1
             }
@@ -388,7 +404,9 @@ public enum LEFLibraryReader {
                             cutResistanceOhms: cutResistanceOhms,
                             currentDensityLimits: try currentDensityStatements.map {
                                 try LEFCurrentDensityCodec.makeLimit(kind: $0.kind, value: $0.value, layerType: type)
-                            }, minimumEnclosedAreas: minimumEnclosedAreas), i)
+                            }, minimumEnclosedAreas: minimumEnclosedAreas,
+                                    preferredEnclosures: preferredEnclosures, adjacentCutSpacings: adjacentCutSpacings,
+                                    minimumCuts: minimumCuts, height: height), i)
     }
 
     private static func validatedDouble(_ token: String, command: String) throws -> Double {
@@ -736,6 +754,12 @@ public enum LEFLibraryReader {
 
         while i < tokens.count {
             let upper = tokens[i].uppercased()
+            if LEFPinAntennaCodec.commands.contains(upper) {
+                let parsed = try LEFPinAntennaCodec.read(tokens, from: i)
+                pin.antennaStatements.append(parsed.statement)
+                i = parsed.next
+                continue
+            }
             if upper == "END" {
                 i += 1
                 if i < tokens.count { i += 1 }
@@ -764,29 +788,9 @@ public enum LEFLibraryReader {
                     i += 1
                 }
                 i = skipSemicolon(tokens, i)
-            case "ANTENNADIFFAREA":
-                i += 1
-                if i < tokens.count, let val = Double(tokens[i]) {
-                    pin.antennaDiffArea = val
-                    i += 1
-                }
-                i = skipToSemicolon(tokens, i)
-                i = skipSemicolon(tokens, i)
-            case "ANTENNAGATEAREA":
-                i += 1
-                if i < tokens.count, let val = Double(tokens[i]) {
-                    pin.antennaGateArea = val
-                    i += 1
-                }
-                i = skipToSemicolon(tokens, i)
-                i = skipSemicolon(tokens, i)
-            case "ANTENNAMODEL":
-                i += 1
-                if i < tokens.count {
-                    pin.antennaModel = tokens[i]
-                    i += 1
-                }
-                i = skipSemicolon(tokens, i)
+            case "NETEXPR":
+                pin.netExpression = unquote(tokens[i + 1])
+                i = skipSemicolon(tokens, i + 2)
             case "TAPERRULE":
                 i += 1
                 if i < tokens.count {
@@ -804,12 +808,6 @@ public enum LEFLibraryReader {
                 let (ports, next) = try parsePortMultiLayer(tokens, from: i)
                 pin.ports.append(contentsOf: ports)
                 i = next
-            case "ANTENNAPARTIALMETALAREA", "ANTENNAPARTIALMETALSIDEAREA",
-                 "ANTENNAPARTIALCUTAREA", "ANTENNAMAXAREACAR", "ANTENNAMAXSIDEAREACAR",
-                 "ANTENNAMAXCUTCAR":
-                i += 1
-                i = skipToSemicolon(tokens, i)
-                i = skipSemicolon(tokens, i)
             default:
                 i += 1
             }
@@ -830,10 +828,13 @@ public enum LEFLibraryReader {
         var currentWidth: Double?
         var vias: [LEFPortVia] = []
         var portClass: LEFPort.PortClass?
+        var spacingCondition: LEFPort.SpacingCondition?
+        var admitsSupplyRouting = false
 
         func currentPort() -> LEFPort {
             LEFPort(layerName: currentLayer, rects: rects, polygons: polygons,
-                paths: paths, vias: vias, portClass: portClass)
+                paths: paths, vias: vias, portClass: portClass,
+                spacingCondition: spacingCondition, admitsSupplyRouting: admitsSupplyRouting)
         }
 
         while i < tokens.count {
@@ -853,9 +854,11 @@ public enum LEFLibraryReader {
             case "LAYER":
                 if !currentLayer.isEmpty { ports.append(currentPort()) }
                 rects = []; polygons = []; paths = []; vias = []; currentWidth = nil
-                i += 1
-                if i < tokens.count { currentLayer = tokens[i]; i += 1 }
-                i = skipSemicolon(tokens, i)
+                let selection = try LEFGeometryLayerCodec.read(tokens, from: i)
+                currentLayer = selection.layerName
+                spacingCondition = selection.spacingCondition
+                admitsSupplyRouting = selection.admitsSupplyRouting
+                i = selection.next
             case "WIDTH":
                 i += 1
                 guard !currentLayer.isEmpty, i < tokens.count, let width = Double(tokens[i]),

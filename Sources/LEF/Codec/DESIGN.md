@@ -55,8 +55,9 @@ or parallel-length axes. Reader and writer validate the same retained table.
 Adjacent layer WIDTH and SPACING statements remain outside the table scope.
 This codec contract retains micron thresholds and does not select process spacing.
 The [LEF 5.8 standard](https://coriolis.lip6.fr/doc/lefdef/lefdefref/LEFSyntax.html)
-forbids unqualified SPACING with SPACINGTABLE; reader and writer reject this
-contradictory layer definition instead of selecting an arbitrary rule.
+forbids unqualified SPACING with SPACINGTABLE. Published technology files contain the pair with a scalar
+that no table value undercuts. Such a scalar adds no requirement, so both statements are retained. Reader
+and writer reject every other pair instead of selecting an arbitrary rule.
 
 The optional document-level `manufacturingGrid` retains microns from
 MANUFACTURINGGRID. Source and writer require exactly one finite positive value;
@@ -157,15 +158,15 @@ without definitions decode empty.
 
 ## Layer Antenna Declarations
 
-Layer ANTENNAMODEL OXIDE1 through OXIDE4 and ANTENNADIFFAREARATIO /
-ANTENNADIFFSIDEAREARATIO scalar or PWL forms retain their exact value sequence in
+Layer ANTENNAMODEL OXIDE1 through OXIDE4 and the eight area and side-area ratio
+statements (plain, DIFF, CUM and CUMDIFF) retain their exact value sequence in
 [TechnologyAntenna](../../TechIR/TechnologyAntenna/DESIGN.md). Parentheses are
 punctuation independently of whitespace; quoted strings remain opaque. Model
 switches and repeated laws retain source ordering. Validation admits area laws
 on routing/cut layers and sidewall laws on routing layers only. Scalar values and
 PWL coordinates must be finite/nonnegative; PWL requires at least two points
-with strictly increasing diffusion areas. Writer and LEF-to-TechIR projection
-validate the same laws. Other ANTENNA commands still fail explicitly, and
+with strictly increasing diffusion areas and a DIFF statement. Writer and LEF-to-TechIR projection
+validate the same laws. Area factors, reductions and accumulation modifiers fail explicitly, and
 qualified ENCLOSURE is not enabled by antenna retention.
 
 [LEFLayerAntennaTests](../../../Tests/LEFTests/LEFLayerAntennaTests.swift)
@@ -189,6 +190,28 @@ legacy view. The VIA four-value ENCLOSURE grammar remains unchanged.
 owns behavioral evidence and unchanged Sky130 prefix intake. Full-source outcomes
 belong to [Via Generation Formulas](#via-generation-formulas); codec intake is not
 physical process qualification.
+
+
+## Conditional Cut Rules and Preferred Enclosures
+
+`SPACING s ADJACENTCUTS n WITHIN d [EXCEPTSAMEPGNET]` on a cut layer is retained apart from the unqualified
+SPACING of the layer, in any order, at most once. Every other SPACING condition fails with its keyword.
+`MINIMUMCUT n WIDTH w [WITHIN d] [FROMABOVE|FROMBELOW]` on a routing layer may repeat; the LENGTH form fails.
+`PREFERENCLOSURE [ABOVE|BELOW] a b [WIDTH w]` on a cut layer is a recommendation and never joins ENCLOSURE.
+[LEFConditionalCutRuleTests](../../../Tests/LEFTests/LEFConditionalCutRuleTests.swift) owns this behavior.
+
+
+## Pin and Shape Declarations
+
+Pin antenna statements keep source order, layer and oxide scope in `LEFPinDef.antennaStatements`. The three
+ANTENNAMAX ratios require LAYER; an area without LAYER applies to every layer. NETEXPR keeps its quoted string.
+LAYER of PORT and OBS accepts EXCEPTPGNET and one of SPACING and DESIGNRULEWIDTH. NAMESCASESENSITIVE accepts ON,
+the only meaning that the standard still knows. [LEFPinDeclarationTests](../../../Tests/LEFTests/LEFPinDeclarationTests.swift)
+owns this behavior.
+
+[LEFOpenProcessSourceTests](../../../Tests/LEFTests/LEFOpenProcessSourceTests.swift) reads unchanged views named by
+`LEF_OPEN_PROCESS_DIRECTORY`, writes them, reads them again, and compares both the values and the statement counts.
+It passed for the technology, cell and memory views of IHP SG13G2 and of Sky130.
 
 
 ## Layer Resistance Quantities
@@ -283,7 +306,7 @@ to [TechnologyViaGeneration](../../TechIR/TechnologyViaGeneration/DESIGN.md).
 Strict preflight parses the whole block and matched END; the reader never skips
 an accepted rule. No routing preference, via dimensions or cut count are inferred.
 
-Non-GENERATE, DEFAULT, WIDTH, RESISTANCE, PROPERTY and obsolete direction forms
+The optional RESISTANCE per cut of the cut layer is retained. Non-GENERATE, DEFAULT, WIDTH, PROPERTY and obsolete direction forms
 fail explicitly rather than losing selectors or optional electrical facts. A
 valid supported rule references exactly two unambiguous ROUTING declarations and
 one CUT declaration. Duplicate rule names, duplicate layer names within the rule,

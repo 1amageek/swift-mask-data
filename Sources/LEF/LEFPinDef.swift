@@ -4,9 +4,10 @@ public struct LEFPinDef: Hashable, Sendable, Codable {
     public var use: PinUse?
     public var shape: PinShape?
     public var ports: [LEFPort]
-    public var antennaDiffArea: Double?
-    public var antennaGateArea: Double?
-    public var antennaModel: String?
+    /// The antenna declarations in source order; a model statement governs the ones after it.
+    public var antennaStatements: [LEFPinAntennaStatement]
+    /// The property name and the default net of a net expression, in one source string.
+    public var netExpression: String?
     public var taperrule: String?
     public var properties: [LEFProperty]
 
@@ -33,17 +34,16 @@ public struct LEFPinDef: Hashable, Sendable, Codable {
 
     public init(name: String, direction: PinDirection? = nil, use: PinUse? = nil,
                 shape: PinShape? = nil, ports: [LEFPort] = [],
-                antennaDiffArea: Double? = nil, antennaGateArea: Double? = nil,
-                antennaModel: String? = nil, taperrule: String? = nil,
+                antennaStatements: [LEFPinAntennaStatement] = [], netExpression: String? = nil,
+                taperrule: String? = nil,
                 properties: [LEFProperty] = []) {
         self.name = name
         self.direction = direction
         self.use = use
         self.shape = shape
         self.ports = ports
-        self.antennaDiffArea = antennaDiffArea
-        self.antennaGateArea = antennaGateArea
-        self.antennaModel = antennaModel
+        self.antennaStatements = antennaStatements
+        self.netExpression = netExpression
         self.taperrule = taperrule
         self.properties = properties
     }

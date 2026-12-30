@@ -1,5 +1,13 @@
 /// Technology layer definition in the intermediate representation.
 public struct IRTechLayerDef: Hashable, Sendable, Codable {
+    /// Enclosures that improve yield and that legality does not require.
+    public var preferredEnclosures: [IRTechPreferredEnclosure]
+    /// Conditional cut spacings that add to `spacing`; empty on routing layers.
+    public var adjacentCutSpacings: [IRTechAdjacentCutSpacing]
+    /// Cut counts for vias on wide metal of this routing layer; empty on cut layers.
+    public var minimumCuts: [IRTechWideMetalCutRule]
+    /// The distance in microns from the substrate to the bottom of the layer.
+    public var height: Double?
     public var enclosures: [IRTechLayerEnclosure]
     public var currentDensityLimits: [IRTechCurrentDensityLimit]
     public var antennaStatements: [IRTechAntennaStatement]
@@ -53,8 +61,16 @@ public struct IRTechLayerDef: Hashable, Sendable, Codable {
         antennaStatements: [IRTechAntennaStatement] = [],
         enclosures: [IRTechLayerEnclosure] = [],
         cutResistanceOhms: Double? = nil,
-        currentDensityLimits: [IRTechCurrentDensityLimit] = []
+        currentDensityLimits: [IRTechCurrentDensityLimit] = [],
+        preferredEnclosures: [IRTechPreferredEnclosure] = [],
+        adjacentCutSpacings: [IRTechAdjacentCutSpacing] = [],
+        minimumCuts: [IRTechWideMetalCutRule] = [],
+        height: Double? = nil
     ) {
+        self.preferredEnclosures = preferredEnclosures
+        self.adjacentCutSpacings = adjacentCutSpacings
+        self.minimumCuts = minimumCuts
+        self.height = height
         self.enclosures = enclosures
         self.currentDensityLimits = currentDensityLimits
         self.antennaStatements = antennaStatements
@@ -82,11 +98,15 @@ public struct IRTechLayerDef: Hashable, Sendable, Codable {
         self.maxDensity = maxDensity
     }
     private enum CodingKeys: String, CodingKey {
-        case enclosures, antennaStatements, currentDensityLimits, properties, subtype, name, type, gdsLayer, gdsDatatype, direction, pitch, offset, width, spacing, resistance, cutResistanceOhms, capacitance, thickness, color, fillPattern, visibleByDefault, spacingTable, minArea, minDensity, maxDensity
+        case preferredEnclosures, adjacentCutSpacings, minimumCuts, height, enclosures, antennaStatements, currentDensityLimits, properties, subtype, name, type, gdsLayer, gdsDatatype, direction, pitch, offset, width, spacing, resistance, cutResistanceOhms, capacitance, thickness, color, fillPattern, visibleByDefault, spacingTable, minArea, minDensity, maxDensity
     }
 
     public init(from decoder: any Decoder) throws {
         let values = try decoder.container(keyedBy: CodingKeys.self)
+        preferredEnclosures = try values.decodeIfPresent([IRTechPreferredEnclosure].self, forKey: .preferredEnclosures) ?? []
+        adjacentCutSpacings = try values.decodeIfPresent([IRTechAdjacentCutSpacing].self, forKey: .adjacentCutSpacings) ?? []
+        minimumCuts = try values.decodeIfPresent([IRTechWideMetalCutRule].self, forKey: .minimumCuts) ?? []
+        height = try values.decodeIfPresent(Double.self, forKey: .height)
         enclosures = try values.decodeIfPresent([IRTechLayerEnclosure].self, forKey: .enclosures) ?? []
         currentDensityLimits = try values.decodeIfPresent([IRTechCurrentDensityLimit].self, forKey: .currentDensityLimits) ?? []
         antennaStatements = try values.decodeIfPresent([IRTechAntennaStatement].self, forKey: .antennaStatements) ?? []

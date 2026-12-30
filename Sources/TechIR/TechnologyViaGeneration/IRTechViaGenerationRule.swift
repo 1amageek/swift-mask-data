@@ -18,13 +18,16 @@ public struct IRTechViaGenerationRule: Hashable, Sendable, Codable {
     public var cutRectangle: IRTechRect
     /// Explicit X/Y center-to-center spacing in microns, not an edge gap.
     public var cutCenterSpacing: IRTechAxisValue
+    /// Resistance of one cut in ohms, or `nil` when the cut layer gives it.
+    public var cutResistanceOhms: Double?
 
     public init(name: String, routingLayers: [RoutingLayer], cutLayerName: String,
-                cutRectangle: IRTechRect, cutCenterSpacing: IRTechAxisValue) {
+                cutRectangle: IRTechRect, cutCenterSpacing: IRTechAxisValue, cutResistanceOhms: Double? = nil) {
         self.name = name
         self.routingLayers = routingLayers
         self.cutLayerName = cutLayerName
         self.cutRectangle = cutRectangle
         self.cutCenterSpacing = cutCenterSpacing
+        self.cutResistanceOhms = cutResistanceOhms
     }
 }
