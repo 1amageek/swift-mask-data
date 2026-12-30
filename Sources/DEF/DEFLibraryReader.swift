@@ -567,7 +567,7 @@ public enum DEFLibraryReader {
                         } else if kw == "ROUTED" || kw == "FIXED" || kw == "COVER" || kw == "NOSHIELD" || kw == "NEW" {
                             let status = DEFRouteWire.RouteStatus(rawValue: kw) ?? .routed
                             i += 1
-                            let (wire, next) = try parseRegularWire(tokens, from: i, status: status, netName: name, isCancelled: isCancelled)
+                            let (wire, next) = try parseRegularWire(tokens, from: i, status: status, netName: name, strict: strict, isCancelled: isCancelled)
                             routing.append(wire)
                             i = next
                         } else if ["NONDEFAULTRULE", "TAPER", "TAPERRULE", "STYLE", "MASK", "RECT", "VIRTUAL"].contains(kw) {
@@ -604,7 +604,7 @@ public enum DEFLibraryReader {
     }
 
     private static func parseRegularWire(
-        _ tokens: [String], from start: Int, status: DEFRouteWire.RouteStatus, netName: String,
+        _ tokens: [String], from start: Int, status: DEFRouteWire.RouteStatus, netName: String, strict: Bool,
         isCancelled: () -> Bool
     ) throws -> (DEFRouteWire, Int) {
         var i = start
@@ -641,7 +641,12 @@ public enum DEFLibraryReader {
         }
         var viaName: String?
         var viaOrientation: DEFOrientation = .n
-        if i < tokens.count, !["+", ";", "NEW"].contains(tokens[i].uppercased()) {
+        var patch: DEFRect?
+        if i < tokens.count, tokens[i].uppercased() == "RECT", !points.isEmpty {
+            // Extraction builds its geometry from wires and vias only, so it must not receive a net that has other metal.
+            guard !strict else { throw DEFError.unsupportedRouteFeature(context: "NET \(netName)", feature: tokens[i]) }
+            (patch, i) = try parsePatch(tokens, from: i + 1, netName: netName)
+        } else if i < tokens.count, !["+", ";", "NEW"].contains(tokens[i].uppercased()) {
             let feature = tokens[i].uppercased()
             guard !["MASK", "RECT", "VIRTUAL", "TAPER", "TAPERRULE", "STYLE", "NONDEFAULTRULE"].contains(feature),
                   Int32(tokens[i]) == nil else {
@@ -658,7 +663,20 @@ public enum DEFLibraryReader {
             throw DEFError.unsupportedRouteFeature(context: "NET \(netName)", feature: tokens[i])
         }
         return (DEFRouteWire(status: status, layerName: layerName, points: points, viaName: viaName,
-                             pointExtensions: extensions, viaOrientation: viaOrientation), i)
+                             pointExtensions: extensions, viaOrientation: viaOrientation, patch: patch), i)
+    }
+
+    /// Reads the four offsets of a patch and returns the index after its closing parenthesis.
+    private static func parsePatch(_ tokens: [String], from start: Int, netName: String) throws -> (DEFRect, Int) {
+        guard start + 5 < tokens.count, tokens[start] == "(", tokens[start + 5] == ")" else {
+            throw DEFError.unsupportedRouteFeature(context: "NET \(netName)", feature: "malformed RECT")
+        }
+        let values = try (1...4).map { try parseInt32(tokens, at: start + $0, context: "NET \(netName) route RECT") }
+        let patch = DEFRect(x1: values[0], y1: values[1], x2: values[2], y2: values[3])
+        guard patch.x1 < patch.x2, patch.y1 < patch.y2 else {
+            throw DEFError.unsupportedRouteFeature(context: "NET \(netName)", feature: "RECT without area")
+        }
+        return (patch, start + 6)
     }
 
     // MARK: - SPECIALNETS

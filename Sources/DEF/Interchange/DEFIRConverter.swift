@@ -117,7 +117,7 @@ public enum DEFIRConverter {
         for net in doc.nets {
             for wire in net.routing {
                 let points = try validatedRegularRoutePoints(wire, netName: net.name)
-                for index in 1..<points.count {
+                for index in points.indices.dropFirst() {
                     let begin = wire.pointExtensions.isEmpty ? nil : wire.pointExtensions[index - 1]
                     let end = wire.pointExtensions.isEmpty ? nil : wire.pointExtensions[index]
                     // FIXME(INCOMPLETE_IMPLEMENTATION): Mixed implicit/explicit NETS extensions need
@@ -137,6 +137,12 @@ public enum DEFIRConverter {
                         width: 1, points: part.points,
                         properties: regularRouteProperties(net: net, wire: part),
                         beginExtension: begin, endExtension: end)))
+                }
+                if let patch = wire.patch, let origin = points.last {
+                    elements.append(.boundary(IRBoundary(
+                        layer: try layerNumbers.number(for: wire.layerName), datatype: 0,
+                        points: try corners(of: patch, at: origin, wire: wire, netName: net.name),
+                        properties: regularRouteProperties(net: net, wire: wire))))
                 }
                 if let name = wire.viaName, let origin = points.last {
                     var provenance = wire
@@ -258,7 +264,9 @@ public enum DEFIRConverter {
                     placementStatus: placementStatus(from: ref.properties) ?? .placed
                 ))
             case .boundary(let boundary):
-                if doc.dieArea == nil, boundary.layer == 0 {
+                if propertyValue(boundary.properties, key: routeKindPropertyKey) == "net" {
+                    try appendPatch(boundary, to: &doc)
+                } else if doc.dieArea == nil, boundary.layer == 0 {
                     doc.dieArea = dieArea(from: boundary)
                 }
             case .text(let text):
@@ -408,6 +416,48 @@ public enum DEFIRConverter {
         default:
             throw DEFIRConverterError.invalidRouteGeometry(netName: netName, layerName: layerName, reason: "Invalid via route kind.")
         }
+    }
+
+    /// Returns the closed outline of a patch in die coordinates.
+    private static func corners(of patch: DEFRect, at origin: IRPoint, wire: DEFRouteWire, netName: String) throws -> [IRPoint] {
+        func add(_ base: Int32, _ offset: Int32) throws -> Int32 {
+            let (sum, overflow) = base.addingReportingOverflow(offset)
+            guard !overflow else {
+                throw DEFIRConverterError.invalidRouteGeometry(netName: netName, layerName: wire.layerName,
+                    reason: "A RECT reaches beyond the coordinate range.")
+            }
+            return sum
+        }
+        let x = (try add(origin.x, patch.x1), try add(origin.x, patch.x2))
+        let y = (try add(origin.y, patch.y1), try add(origin.y, patch.y2))
+        return [IRPoint(x: x.0, y: y.0), IRPoint(x: x.1, y: y.0), IRPoint(x: x.1, y: y.1), IRPoint(x: x.0, y: y.1), IRPoint(x: x.0, y: y.0)]
+    }
+
+    private static func appendPatch(_ boundary: IRBoundary, to doc: inout DEFDocument) throws {
+        let netName = propertyValue(boundary.properties, key: routeNetNamePropertyKey) ?? ""
+        let layerName = propertyValue(boundary.properties, key: routeLayerNamePropertyKey) ?? ""
+        let xs = boundary.points.map(\.x), ys = boundary.points.map(\.y)
+        guard !netName.isEmpty, !layerName.isEmpty,
+              let status = propertyValue(boundary.properties, key: routeStatusPropertyKey).flatMap(DEFRouteWire.RouteStatus.init(rawValue:)),
+              let x0 = xs.min(), let x1 = xs.max(), let y0 = ys.min(), let y1 = ys.max(), x0 < x1, y0 < y1 else {
+            throw DEFIRConverterError.invalidRouteGeometry(netName: netName, layerName: layerName,
+                reason: "Routed metal requires an area and exact DEF route provenance.")
+        }
+        let (width, wide) = x1.subtractingReportingOverflow(x0), (height, high) = y1.subtractingReportingOverflow(y0)
+        let outline = boundary.points.first == boundary.points.last ? Array(boundary.points.dropLast()) : boundary.points
+        // Four distinct corners whose neighbors share one coordinate form a rectangle.
+        guard !wide, !high, outline.count == 4,
+              Set(outline) == [IRPoint(x: x0, y: y0), IRPoint(x: x1, y: y0), IRPoint(x: x1, y: y1), IRPoint(x: x0, y: y1)],
+              outline.indices.allSatisfy({ index in
+                  let next = outline[(index + 1) % 4]
+                  return (outline[index].x == next.x) != (outline[index].y == next.y)
+              }) else {
+            throw DEFIRConverterError.unsupportedRouteGeometry(netName: netName, layerName: layerName,
+                reason: "DEF regular routing represents rectangles only.")
+        }
+        let index = ensureNet(named: netName, in: &doc)
+        doc.nets[index].routing.append(DEFRouteWire(status: status, layerName: layerName, points: [IRPoint(x: x0, y: y0)],
+                                                    patch: DEFRect(x1: 0, y1: 0, x2: width, y2: height)))
     }
 
     private static func appendRoute(_ path: IRPath, to doc: inout DEFDocument) throws {
@@ -703,7 +753,7 @@ public enum DEFIRConverter {
                 reason: "DEF regular route requires an explicit layer name."
             )
         }
-        guard wire.points.count >= 2 || (wire.points.count == 1 && wire.viaName?.isEmpty == false) else {
+        guard wire.points.count >= 2 || (wire.points.count == 1 && (wire.viaName?.isEmpty == false || wire.patch != nil)) else {
             throw DEFIRConverterError.invalidRouteGeometry(
                 netName: netName,
                 layerName: wire.layerName,
@@ -713,6 +763,10 @@ public enum DEFIRConverter {
         guard wire.viaName == nil || wire.viaName?.isEmpty == false else {
             throw DEFIRConverterError.invalidRouteGeometry(netName: netName, layerName: wire.layerName,
                 reason: "Via master names must be nonempty.")
+        }
+        guard wire.patch == nil || wire.viaName == nil else {
+            throw DEFIRConverterError.unsupportedRouteGeometry(netName: netName, layerName: wire.layerName,
+                reason: "A RECT after a via requires the other layer of the via.")
         }
         guard !wire.taper && wire.style == nil else {
             throw DEFIRConverterError.unsupportedRouteGeometry(netName: netName, layerName: wire.layerName,

@@ -322,6 +322,12 @@ public enum DEFLibraryWriter {
                 line += " \(via)"
                 if wire.viaOrientation != .n { line += " \(wire.viaOrientation.rawValue)" }
             }
+            if let patch = wire.patch {
+                guard wire.viaName == nil, !wire.points.isEmpty, patch.x1 < patch.x2, patch.y1 < patch.y2 else {
+                    throw DEFError.unsupportedRouteFeature(context: "NET \(net.name)", feature: "RECT without area or after a via")
+                }
+                line += " RECT ( \(patch.x1) \(patch.y1) \(patch.x2) \(patch.y2) )"
+            }
         }
         if !net.properties.isEmpty {
             line += " + PROPERTY"

@@ -130,4 +130,47 @@ struct DEFRouteGeometryTests {
         lib.cells[0].elements = [.path(path)]
         #expect(throws: DEFIRConverterError.self) { try DEFIRConverter.toDEFDocument(lib) }
     }
+
+    // MARK: Metal beside a wire
+
+    private func document(_ routes: String) throws -> DEFDocument {
+        try DEFLibraryReader.read(Data("VERSION 5.8 ; DESIGN wire ; NETS 1 ; - n \(routes) ; END NETS END DESIGN".utf8))
+    }
+
+    @Test func patchIsRelativeToTheLastPoint() throws {
+        let doc = try document("+ ROUTED metalA ( 10 20 ) ( 110 * ) NEW metalB ( 500 600 ) RECT ( -100 0 100 570 )")
+        #expect(doc.nets[0].routing.map(\.patch) == [nil, DEFRect(x1: -100, y1: 0, x2: 100, y2: 570)])
+        #expect(doc.nets[0].routing[1].points == [IRPoint(x: 500, y: 600)])
+        #expect(doc.nets[0].routing[1].viaName == nil)
+        #expect(try DEFLibraryReader.read(DEFLibraryWriter.write(doc)).nets == doc.nets)
+    }
+
+    @Test func patchBecomesGeometryAndReturns() throws {
+        let lib = try library("+ ROUTED metalA ( 10 20 ) ( 110 20 ) RECT ( -5 -6 7 8 )")
+        let shapes = lib.cells[0].elements.compactMap { if case .boundary(let shape) = $0 { shape } else { nil } }
+        let shape = try #require(shapes.first)
+        #expect(shapes.count == 1 && shape.layer == 3)
+        #expect(Set(shape.points) == [IRPoint(x: 105, y: 14), IRPoint(x: 117, y: 14), IRPoint(x: 117, y: 28), IRPoint(x: 105, y: 28)])
+        #expect(paths(lib).count == 1)
+        let routing = try DEFLibraryReader.read(DEFLibraryWriter.write(DEFIRConverter.toDEFDocument(lib))).nets[0].routing
+        #expect(routing.count == 2)
+        let metal = try #require(routing.compactMap { wire in
+            wire.patch.map { (wire.points[0].x + $0.x1, wire.points[0].y + $0.y1, wire.points[0].x + $0.x2, wire.points[0].y + $0.y2) }
+        }.first)
+        #expect(metal == (105, 14, 117, 28))
+    }
+
+    @Test(arguments: ["RECT ( 5 0 5 10 )", "RECT ( 0 0 10 )", "RECT ( 0 0 10 10 ) ( 110 20 )", "V12 RECT ( 0 0 10 10 )", "RECT ( 0 0 10 10 ) V12",
+                      "RECT 0 0 10 10"])
+    func refusesPatchesItCannotRepresent(_ patch: String) {
+        #expect(throws: DEFError.self) { try document("+ ROUTED metalA ( 10 20 ) \(patch)") }
+    }
+
+    @Test func extractionReadRefusesPatches() {
+        // The extraction geometry does not include patches, so it must not receive a net without them.
+        let source = "VERSION 5.8 ; DESIGN wire ; UNITS DISTANCE MICRONS 1000 ; NETS 1 ; - n + ROUTED metalA ( 10 20 ) RECT ( 0 0 10 10 ) ; END NETS END DESIGN"
+        #expect(throws: DEFError.unsupportedRouteFeature(context: "NET n", feature: "RECT")) {
+            try DEFLibraryReader.readForRoutedPEX(Data(source.utf8), maximumSourceBytes: 1_000)
+        }
+    }
 }

@@ -33,6 +33,15 @@ The reader preserves explicit regular/special point extensions and rejects unsup
 route profiles before returning a successful document. Public DEF values do
 not imply a LEF master size, cell pin location or qualified process connectivity.
 
+### Metal beside a regular wire
+
+`DEFRouteWire.patch` holds the `RECT` of a regular wire. Its offsets are relative to the
+last point and its layer is the layer of the wire. A `RECT` after a via would belong to
+the other layer of that via, so the reader and the writer refuse it. Interchange turns
+a patch into a boundary with the net and layer of its wire and back. A boundary that is
+no rectangle is refused. `readForRoutedPEX` refuses every `RECT`, because the extraction
+geometry has wires and vias only and would otherwise lose metal.
+
 ### PINS admission
 
 `DEFLibraryReader.read` owns atomic pin syntax admission before returning a document.
