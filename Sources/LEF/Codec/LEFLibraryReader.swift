@@ -93,6 +93,13 @@ public enum LEFLibraryReader {
                 doc.obstructionSpacingUsesMinimumWidth = tokens[i + 2].uppercased() == "ON"
                 i = skipSemicolon(tokens, i + 3)
 
+            case "NOWIREEXTENSIONATPIN":
+                guard i + 1 < tokens.count, ["ON", "OFF"].contains(tokens[i + 1].uppercased()) else {
+                    throw LEFError.invalidStructure("Invalid NOWIREEXTENSIONATPIN policy")
+                }
+                doc.wireExtensionAtPinIsDisabled = tokens[i + 1].uppercased() == "ON"
+                i = skipSemicolon(tokens, i + 2)
+
             case "PROPERTYDEFINITIONS":
                 let parsed = try LEFPropertyDefinitionCodec.read(tokens, from: i + 1)
                 doc.propertyDefinitions = parsed.definitions

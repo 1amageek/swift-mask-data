@@ -13,7 +13,7 @@ enum LEFStrictValidator {
         "PITCH", "WIDTH", "SPACING", "OFFSET", "RESISTANCE", "CAPACITANCE",
         "EDGECAPACITANCE", "THICKNESS", "MINWIDTH", "MAXWIDTH", "AREA", "MINENCLOSEDAREA", "ENCLOSURE",
         "SPACINGTABLE", "PARALLELRUNLENGTH", "PROPERTY", "DEFAULTCAP", "MINFEATURE",
-        "MANUFACTURINGGRID", "NAMESCASESENSITIVE", "CLEARANCEMEASURE", "USEMINSPACING",
+        "MANUFACTURINGGRID", "NAMESCASESENSITIVE", "CLEARANCEMEASURE", "USEMINSPACING", "NOWIREEXTENSIONATPIN",
         "CLASS", "SYMMETRY", "SIZE", "ORIGIN", "FOREIGN", "SITE", "FIXEDMASK", "SOURCE",
         "EEQ", "USE", "SHAPE", "ANTENNADIFFAREA", "ANTENNAGATEAREA", "ANTENNAMODEL",
         "TAPERRULE", "LAYER", "RECT", "POLYGON", "PATH", "VIA", "CUTSIZE", "CUTSPACING",
@@ -42,7 +42,7 @@ enum LEFStrictValidator {
     ]
     // Match contexts implemented by the reader, so accepted statements cannot be skipped.
     private static let retainedStatementsByScope: [String: Set<String>] = [
-        "LIBRARY": ["VERSION", "BUSBITCHARS", "DIVIDERCHAR", "PROPERTY", "MANUFACTURINGGRID", "USEMINSPACING"],
+        "LIBRARY": ["VERSION", "BUSBITCHARS", "DIVIDERCHAR", "PROPERTY", "MANUFACTURINGGRID", "USEMINSPACING", "NOWIREEXTENSIONATPIN"],
         "UNITS": Set(["DATABASE"]).union(LEFUnitStatement.all.map(\.command)),
         "LAYER": ["TYPE", "DIRECTION", "PITCH", "WIDTH", "SPACING", "OFFSET", "RESISTANCE",
                   "CAPACITANCE", "EDGECAPACITANCE", "THICKNESS", "MINWIDTH", "MAXWIDTH", "AREA", "MINENCLOSEDAREA",
@@ -315,6 +315,10 @@ enum LEFStrictValidator {
         case "USEMINSPACING":
             guard values.count == 2, values[0].uppercased() == "OBS", ["ON", "OFF"].contains(values[1].uppercased()) else {
                 throw LEFError.invalidStructure("USEMINSPACING requires OBS ON or OBS OFF")
+            }
+        case "NOWIREEXTENSIONATPIN":
+            guard values.count == 1, ["ON", "OFF"].contains(values[0].uppercased()) else {
+                throw LEFError.invalidStructure("NOWIREEXTENSIONATPIN requires ON or OFF")
             }
         case "DATABASE":
             guard values.count == 2, values[0].uppercased() == "MICRONS" else {

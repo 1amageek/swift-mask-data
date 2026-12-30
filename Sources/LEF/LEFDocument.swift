@@ -4,6 +4,8 @@ public struct LEFDocument: Hashable, Sendable, Codable {
     public var viaGenerationRules: [IRTechViaGenerationRule]
     public var propertyDefinitions: [IRTechPropertyDefinition]
     public var obstructionSpacingUsesMinimumWidth: Bool?
+    /// The `NOWIREEXTENSIONATPIN` policy, or `nil` when the source does not declare it.
+    public var wireExtensionAtPinIsDisabled: Bool?
     public var hasDatabaseUnitsDeclaration: Bool
     public var unitDeclarations: IRTechUnitDeclarations
     public var version: String
@@ -20,10 +22,11 @@ public struct LEFDocument: Hashable, Sendable, Codable {
     public init(version: String = "5.8", dbuPerMicron: Double = 1000,
                 layers: [LEFLayerDef] = [], vias: [LEFViaDef] = [], macros: [LEFMacroDef] = [],
                 sites: [LEFSiteDef] = [], properties: [LEFProperty] = [],
-                busbitChars: String? = nil, dividerChar: String? = nil, manufacturingGrid: Double? = nil, unitDeclarations: IRTechUnitDeclarations = .init(), hasDatabaseUnitsDeclaration: Bool = true, propertyDefinitions: [IRTechPropertyDefinition] = [], obstructionSpacingUsesMinimumWidth: Bool? = nil, viaGenerationRules: [IRTechViaGenerationRule] = []) {
+                busbitChars: String? = nil, dividerChar: String? = nil, manufacturingGrid: Double? = nil, unitDeclarations: IRTechUnitDeclarations = .init(), hasDatabaseUnitsDeclaration: Bool = true, propertyDefinitions: [IRTechPropertyDefinition] = [], obstructionSpacingUsesMinimumWidth: Bool? = nil, wireExtensionAtPinIsDisabled: Bool? = nil, viaGenerationRules: [IRTechViaGenerationRule] = []) {
         self.viaGenerationRules = viaGenerationRules
         self.propertyDefinitions = propertyDefinitions
         self.obstructionSpacingUsesMinimumWidth = obstructionSpacingUsesMinimumWidth
+        self.wireExtensionAtPinIsDisabled = wireExtensionAtPinIsDisabled
         self.hasDatabaseUnitsDeclaration = hasDatabaseUnitsDeclaration
         self.unitDeclarations = unitDeclarations
         self.manufacturingGrid = manufacturingGrid
@@ -41,6 +44,7 @@ public struct LEFDocument: Hashable, Sendable, Codable {
         case viaGenerationRules
         case propertyDefinitions
         case obstructionSpacingUsesMinimumWidth
+        case wireExtensionAtPinIsDisabled
         case hasDatabaseUnitsDeclaration
         case version, manufacturingGrid, unitDeclarations, dbuPerMicron, layers, vias, macros, sites, properties, busbitChars, dividerChar
     }
@@ -50,6 +54,7 @@ public struct LEFDocument: Hashable, Sendable, Codable {
         viaGenerationRules = try values.decodeIfPresent([IRTechViaGenerationRule].self, forKey: .viaGenerationRules) ?? []
         propertyDefinitions = try values.decodeIfPresent([IRTechPropertyDefinition].self, forKey: .propertyDefinitions) ?? []
         obstructionSpacingUsesMinimumWidth = try values.decodeIfPresent(Bool.self, forKey: .obstructionSpacingUsesMinimumWidth)
+        wireExtensionAtPinIsDisabled = try values.decodeIfPresent(Bool.self, forKey: .wireExtensionAtPinIsDisabled)
         hasDatabaseUnitsDeclaration = try values.decodeIfPresent(Bool.self, forKey: .hasDatabaseUnitsDeclaration) ?? true
         unitDeclarations = try values.decodeIfPresent(IRTechUnitDeclarations.self, forKey: .unitDeclarations) ?? .init()
         version = try values.decode(String.self, forKey: .version)

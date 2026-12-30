@@ -46,6 +46,7 @@ public enum LEFTechIRConverter {
             hasDatabaseUnitsDeclaration: doc.hasDatabaseUnitsDeclaration,
             propertyDefinitions: doc.propertyDefinitions,
             obstructionSpacingUsesMinimumWidth: doc.obstructionSpacingUsesMinimumWidth,
+            wireExtensionAtPinIsDisabled: doc.wireExtensionAtPinIsDisabled,
             viaGenerationRules: doc.viaGenerationRules
         )
     }
@@ -68,6 +69,7 @@ public enum LEFTechIRConverter {
             hasDatabaseUnitsDeclaration: lib.hasDatabaseUnitsDeclaration,
             propertyDefinitions: lib.propertyDefinitions,
             obstructionSpacingUsesMinimumWidth: lib.obstructionSpacingUsesMinimumWidth,
+            wireExtensionAtPinIsDisabled: lib.wireExtensionAtPinIsDisabled,
             viaGenerationRules: lib.viaGenerationRules
         )
     }

@@ -41,6 +41,9 @@ public enum LEFLibraryWriter {
             lines.append("")
         }
 
+        if let disabled = doc.wireExtensionAtPinIsDisabled {
+            lines.append("NOWIREEXTENSIONATPIN \(disabled ? "ON" : "OFF") ;")
+        }
         if let minimum = doc.obstructionSpacingUsesMinimumWidth {
             lines.append("USEMINSPACING OBS \(minimum ? "ON" : "OFF") ;")
             lines.append("")

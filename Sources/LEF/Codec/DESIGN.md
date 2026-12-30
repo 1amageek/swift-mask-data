@@ -86,6 +86,10 @@ absence. The
 [LEF 5.8 Units and Convert Factors specification](https://coriolis.lip6.fr/doc/lefdef/lefdefref/LEFSyntax.html)
 owns these rules. Consumers must separately check source/output precision compatibility.
 
+NOWIREEXTENSIONATPIN ON/OFF is retained as the optional document/library
+`wireExtensionAtPinIsDisabled` fact with the same presence rules as the policy
+below. The codec does not extend or shorten a wire because of it.
+
 USEMINSPACING OBS ON/OFF is retained as the optional document/library
 `obstructionSpacingUsesMinimumWidth` fact. Absence remains absent through writer,
 JSON and TechIR projection; legacy values decode nil. Source accepts only OBS
