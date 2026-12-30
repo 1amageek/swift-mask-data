@@ -971,6 +971,13 @@ public enum DEFLibraryReader {
                     blkType = .placement; i += 1
                 } else if kw == "ROUTING" {
                     blkType = .routing; i += 1
+                } else if kw == "LAYER" {
+                    // The layer form of the DEF standard describes a routing blockage.
+                    i += 1
+                    guard i < tokens.count, tokens[i] != ";" else {
+                        throw DEFError.invalidSourceSyntax(context: "BLOCKAGES", expected: "LAYER name", token: i < tokens.count ? tokens[i] : nil)
+                    }
+                    blkType = .routing; layerName = tokens[i]; i += 1
                 }
 
                 var rects: [DEFRect] = []

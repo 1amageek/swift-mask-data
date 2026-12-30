@@ -263,8 +263,13 @@ public enum DEFLibraryWriter {
     // MARK: - BLOCKAGES
 
     private static func writeBlockage(_ blk: DEFBlockage, to lines: inout [String]) {
-        var line = "  - \(blk.blockageType.rawValue)"
-        if let layer = blk.layerName { line += " + LAYER \(layer)" }
+        var line: String
+        if blk.blockageType == .routing, let layer = blk.layerName {
+            line = "  - LAYER \(layer)"
+        } else {
+            line = "  - \(blk.blockageType.rawValue)"
+            if let layer = blk.layerName { line += " + LAYER \(layer)" }
+        }
         if let comp = blk.component { line += " + COMPONENT \(comp)" }
         if blk.pushdown { line += " + PUSHDOWN" }
         for r in blk.rects {

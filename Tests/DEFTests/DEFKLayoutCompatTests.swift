@@ -166,6 +166,16 @@ struct DEFKLayoutCompatTests {
 
     // MARK: - BLOCKAGES
 
+    @Test func layerBlockageKeepsItsLayer() throws {
+        let source = "VERSION 5.8 ;\nDESIGN top ;\nUNITS DISTANCE MICRONS 1000 ;\nBLOCKAGES 1 ;\n- LAYER met1 + PUSHDOWN RECT ( 0 0 ) ( 100 200 ) ;\nEND BLOCKAGES\nEND DESIGN\n"
+        let document = try DEFLibraryReader.read(Data(source.utf8))
+        #expect(document.blockages == [DEFBlockage(blockageType: .routing, layerName: "met1", component: nil, pushdown: true,
+                                                   rects: [DEFRect(x1: 0, y1: 0, x2: 100, y2: 200)], polygons: [])])
+        let written = try DEFLibraryWriter.write(document)
+        #expect(String(decoding: written, as: UTF8.self).contains("- LAYER met1 + PUSHDOWN RECT ( 0 0 ) ( 100 200 ) ;"))
+        #expect(try DEFLibraryReader.read(written).blockages == document.blockages)
+    }
+
     @Test func blockageReadWrite() throws {
         let def = """
         VERSION 5.8 ;
