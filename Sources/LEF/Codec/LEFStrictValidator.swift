@@ -1,4 +1,5 @@
 import Foundation
+import LayoutIR
 import TechIR
 
 enum LEFStrictValidator {
@@ -55,7 +56,7 @@ enum LEFStrictValidator {
         "OBS": ["LAYER", "WIDTH", "RECT", "POLYGON", "PATH"]
     ]
 
-    static func validate(_ tokens: [String]) throws {
+    static func validate(_ tokens: [String], progress: CodecProgress) throws {
         var scopes: [Scope] = []
         var index = 0
         var sawLayer = false
@@ -63,6 +64,7 @@ enum LEFStrictValidator {
         var libraryStatements: Set<String> = []
 
         while index < tokens.count {
+            try progress(1)
             let command = tokens[index].uppercased()
             guard command != ";" else { throw LEFError.invalidStructure("unexpected semicolon") }
             guard !libraryEnded else { throw LEFError.invalidStructure("tokens occur after END LIBRARY") }
@@ -98,7 +100,7 @@ enum LEFStrictValidator {
                 guard scopes.isEmpty, libraryStatements.insert(command).inserted else {
                     throw LEFError.invalidStructure("PROPERTYDEFINITIONS requires one library block")
                 }
-                index = try LEFPropertyDefinitionCodec.read(tokens, from: index + 1).next
+                index = try LEFPropertyDefinitionCodec.read(tokens, from: index + 1, progress: progress).next
                 continue
             }
 

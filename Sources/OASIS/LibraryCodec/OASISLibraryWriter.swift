@@ -5,12 +5,15 @@ import LayoutIR
 /// Converts an IRLibrary to OASIS binary data.
 public enum OASISLibraryWriter {
 
-    public static func write(_ library: IRLibrary) throws -> Data {
+    /// - Parameter progress: Receives the completed work. Its errors end the operation.
+    public static func write(_ library: IRLibrary, progress: CodecProgress = { _ in }) throws -> Data {
         // FIXME(INCOMPLETE_IMPLEMENTATION): Named via export has no bound master resolver.
         // Production write calls must reject before serialization until resolved geometry and
         // the explicit via role can be preserved by the standard encoding.
         for cell in library.cells {
+            try progress(1)
             for element in cell.elements {
+                try progress(1)
                 if case .via = element { throw OASISError.unsupportedGeometry(context: "via", reason: "Named via requires a bound master and role-preserving encoding.") }
             }
         }
@@ -21,11 +24,12 @@ public enum OASISLibraryWriter {
         w.writeMagic()
 
         // START record (record type 1)
-        try writeStartRecord(&w, library: library, scale: scale)
+        try writeStartRecord(&w, library: library, scale: scale, progress: progress)
 
         // CELLNAME records (name table)
         var cellNameTable: [String: UInt64] = [:]
         for (index, cell) in library.cells.enumerated() {
+            try progress(1)
             cellNameTable[cell.name] = UInt64(index)
             // CELLNAME record (record type 3): implicit reference number
             w.writeByte(OASISRecordType.cellname.rawValue)
@@ -34,11 +38,12 @@ public enum OASISLibraryWriter {
 
         // CELL records
         for cell in library.cells {
-            try writeCell(&w, cell, cellNameTable: cellNameTable)
+            try progress(1)
+            try writeCell(&w, cell, cellNameTable: cellNameTable, progress: progress)
         }
 
         // END record (record type 2)
-        try writeEndRecord(&w)
+        try writeEndRecord(&w, progress: progress)
 
         return w.data
     }
@@ -48,7 +53,8 @@ public enum OASISLibraryWriter {
     private static func writeStartRecord(
         _ w: inout OASISWriter,
         library: IRLibrary,
-        scale: DatabaseUnitScale
+        scale: DatabaseUnitScale,
+        progress: CodecProgress
     ) throws {
         w.writeByte(OASISRecordType.start.rawValue)
         try w.writeAString("1.0") // version
@@ -57,6 +63,7 @@ public enum OASISLibraryWriter {
         w.writeUnsignedInteger(1)
 
         for (name, value) in library.metadata.sorted(by: { $0.key < $1.key }) {
+            try progress(1)
             try writeNamedProperty(&w, name: name, value: value)
         }
 
@@ -67,9 +74,12 @@ public enum OASISLibraryWriter {
 
     // MARK: - END
 
-    private static func writeEndRecord(_ w: inout OASISWriter) throws {
+    private static func writeEndRecord(_ w: inout OASISWriter, progress: CodecProgress) throws {
         w.writeByte(OASISRecordType.end.rawValue)
-        for _ in 0..<12 { w.writeUnsignedInteger(0) }
+        for _ in 0..<12 {
+            try progress(1)
+            w.writeUnsignedInteger(0)
+        }
         // 1 record byte + 12 table bytes + 2 length bytes + 240 padding + 1 validation.
         w.writeBString(Data(repeating: 0, count: 240))
         w.writeUnsignedInteger(0)
@@ -77,7 +87,7 @@ public enum OASISLibraryWriter {
 
     // MARK: - Cell
 
-    private static func writeCell(_ w: inout OASISWriter, _ cell: IRCell, cellNameTable: [String: UInt64]) throws {
+    private static func writeCell(_ w: inout OASISWriter, _ cell: IRCell, cellNameTable: [String: UInt64], progress: CodecProgress) throws {
         // CELL record (record type 13): reference by number
         if let refNum = cellNameTable[cell.name] {
             w.writeByte(OASISRecordType.cellRef.rawValue)
@@ -88,37 +98,38 @@ public enum OASISLibraryWriter {
             try w.writeAString(cell.name)
         }
 
-        try writeProperties(&w, cell.properties, cellScope: true)
+        try writeProperties(&w, cell.properties, cellScope: true, progress: progress)
         for element in cell.elements {
-            try writeElement(&w, element, cellNameTable: cellNameTable)
+            try progress(1)
+            try writeElement(&w, element, cellNameTable: cellNameTable, progress: progress)
         }
     }
 
     // MARK: - Elements
 
-    private static func writeElement(_ w: inout OASISWriter, _ element: IRElement, cellNameTable: [String: UInt64]) throws {
+    private static func writeElement(_ w: inout OASISWriter, _ element: IRElement, cellNameTable: [String: UInt64], progress: CodecProgress) throws {
         switch element {
         case .via:
             throw OASISError.unsupportedGeometry(context: "via", reason: "Named via requires a bound master and role-preserving encoding.")
         case .boundary(let b):
-            try writeBoundary(&w, b)
-            try writeProperties(&w, b.properties)
+            try writeBoundary(&w, b, progress: progress)
+            try writeProperties(&w, b.properties, progress: progress)
         case .path(let p):
-            try writePath(&w, p)
-            try writeProperties(&w, p.properties)
+            try writePath(&w, p, progress: progress)
+            try writeProperties(&w, p.properties, progress: progress)
         case .cellRef(let r):
             try writePlacement(&w, r, cellNameTable: cellNameTable)
-            try writeProperties(&w, r.properties)
+            try writeProperties(&w, r.properties, progress: progress)
         case .arrayRef(let a):
             try writeArrayPlacement(&w, a, cellNameTable: cellNameTable)
-            try writeProperties(&w, a.properties)
+            try writeProperties(&w, a.properties, progress: progress)
         case .text(let t):
             try writeText(&w, t)
-            try writeProperties(&w, t.properties)
+            try writeProperties(&w, t.properties, progress: progress)
         }
     }
 
-    private static func isAxisAlignedRectangle(_ points: [IRPoint]) -> (x: Int32, y: Int32, w: Int32, h: Int32)? {
+    private static func isAxisAlignedRectangle(_ points: [IRPoint], progress: CodecProgress) throws -> (x: Int32, y: Int32, w: Int32, h: Int32)? {
         guard points.count == 5, points[0] == points[4] else { return nil }
         let xs = points[0...3].map(\.x)
         let ys = points[0...3].map(\.y)
@@ -126,6 +137,7 @@ public enum OASISLibraryWriter {
               let minY = ys.min(), let maxY = ys.max() else { return nil }
         // Check all points are corners of the bounding box
         for i in 0..<4 {
+            try progress(1)
             let p = points[i]
             guard (p.x == minX || p.x == maxX) && (p.y == minY || p.y == maxY) else {
                 return nil
@@ -134,10 +146,10 @@ public enum OASISLibraryWriter {
         return (minX, minY, maxX - minX, maxY - minY)
     }
 
-    private static func writeBoundary(_ w: inout OASISWriter, _ b: IRBoundary) throws {
-        try validateBoundaryForLosslessOASISExport(b)
+    private static func writeBoundary(_ w: inout OASISWriter, _ b: IRBoundary, progress: CodecProgress) throws {
+        try validateBoundaryForLosslessOASISExport(b, progress: progress)
         // Check if axis-aligned rectangle → RECTANGLE record
-        if let rect = isAxisAlignedRectangle(b.points) {
+        if let rect = try isAxisAlignedRectangle(b.points, progress: progress) {
             // RECTANGLE (record type 20)
             w.writeByte(OASISRecordType.rectangle.rawValue)
             // info-byte: S W H X Y R D L
@@ -165,7 +177,7 @@ public enum OASISLibraryWriter {
         try writeUnsignedLayerValue(&w, field: "datatype", value: b.datatype)
 
         // Convert absolute points to delta-encoded point list (excluding close point)
-        let deltas = try absoluteToDeltas(b.points, excludingClosingPoint: true, context: "boundary")
+        let deltas = try absoluteToDeltas(b.points, excludingClosingPoint: true, context: "boundary", progress: progress)
         w.writePointList(deltas)
 
         // X, Y of first point
@@ -173,7 +185,7 @@ public enum OASISLibraryWriter {
         w.writeSignedInteger(Int64(b.points[0].y))
     }
 
-    private static func writePath(_ w: inout OASISWriter, _ p: IRPath) throws {
+    private static func writePath(_ w: inout OASISWriter, _ p: IRPath, progress: CodecProgress) throws {
         try validatePathForLosslessOASISExport(p)
         // PATH (record type 22)
         w.writeByte(OASISRecordType.path.rawValue)
@@ -198,7 +210,7 @@ public enum OASISLibraryWriter {
         }
 
         // Point list (deltas from first point)
-        let deltas = try absoluteToDeltas(p.points, excludingClosingPoint: false, context: "path")
+        let deltas = try absoluteToDeltas(p.points, excludingClosingPoint: false, context: "path", progress: progress)
         w.writePointList(deltas)
 
         // X, Y of first point
@@ -227,7 +239,7 @@ public enum OASISLibraryWriter {
         }
     }
 
-    private static func validateBoundaryForLosslessOASISExport(_ boundary: IRBoundary) throws {
+    private static func validateBoundaryForLosslessOASISExport(_ boundary: IRBoundary, progress: CodecProgress) throws {
         guard boundary.points.count >= 4 else {
             throw OASISError.unsupportedGeometry(
                 context: "boundary",
@@ -240,7 +252,7 @@ public enum OASISLibraryWriter {
                 reason: "OASIS boundary export requires a closed polygon."
             )
         }
-        let area2 = signedDoubleArea(boundary.points)
+        let area2 = try signedDoubleArea(boundary.points, progress: progress)
         guard area2 != 0 else {
             throw OASISError.unsupportedGeometry(
                 context: "boundary",
@@ -439,7 +451,7 @@ public enum OASISLibraryWriter {
     // MARK: - Helpers
 
     /// Convert absolute point sequence to delta-encoded (skip closing point for polygons).
-    private static func absoluteToDeltas(_ points: [IRPoint], excludingClosingPoint: Bool, context: String) throws -> [IRPoint] {
+    private static func absoluteToDeltas(_ points: [IRPoint], excludingClosingPoint: Bool, context: String, progress: CodecProgress) throws -> [IRPoint] {
         guard points.count > 1 else { return points }
 
         // For polygons, exclude the closing point (last == first)
@@ -453,6 +465,7 @@ public enum OASISLibraryWriter {
         var deltas: [IRPoint] = []
         deltas.reserveCapacity(effectivePoints.count - 1)
         for i in 1..<effectivePoints.count {
+            try progress(1)
             let current = effectivePoints[effectivePoints.startIndex + i]
             let previous = effectivePoints[effectivePoints.startIndex + i - 1]
             let dx = try checkedDelta(current.x, previous.x, context: context)
@@ -470,9 +483,10 @@ public enum OASISLibraryWriter {
         return Int32(delta)
     }
 
-    private static func signedDoubleArea(_ points: [IRPoint]) -> Int64 {
+    private static func signedDoubleArea(_ points: [IRPoint], progress: CodecProgress) throws -> Int64 {
         var area: Int64 = 0
         for index in 0..<(points.count - 1) {
+            try progress(1)
             let first = points[index]
             let second = points[index + 1]
             area += Int64(first.x) * Int64(second.y) - Int64(second.x) * Int64(first.y)
@@ -481,8 +495,9 @@ public enum OASISLibraryWriter {
     }
 
     /// Write PROPERTY records for an element's IR properties.
-    private static func writeProperties(_ w: inout OASISWriter, _ properties: [IRProperty], cellScope: Bool = false) throws {
+    private static func writeProperties(_ w: inout OASISWriter, _ properties: [IRProperty], cellScope: Bool = false, progress: CodecProgress) throws {
         for prop in properties {
+            try progress(1)
             if prop.attribute > 0, !cellScope {
                 w.writeByte(OASISRecordType.property.rawValue)
                 w.writeByte(0x25) // Two values, inline standard property name.

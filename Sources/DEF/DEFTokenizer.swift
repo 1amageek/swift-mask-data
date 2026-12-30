@@ -1,14 +1,15 @@
-import Foundation
+import LayoutIR
 
 /// Splits DEF text into tokens.
 public enum DEFTokenizer {
 
     public static func tokenize(_ text: String) -> [String] {
-        tokenize(text, checkingCancellation: {})
+        tokenize(text, progress: { _ in })
     }
 
-    static func tokenize(_ text: String, checkingCancellation: () throws -> Void) rethrows -> [String] {
-        try checkingCancellation()
+    /// - Parameter progress: Receives the completed work. Its errors end the operation.
+    public static func tokenize(_ text: String, progress: CodecProgress) rethrows -> [String] {
+        try progress(1)
         var tokens: [String] = []
         var current = ""
         var inComment = false
@@ -17,7 +18,7 @@ public enum DEFTokenizer {
 
         for ch in text {
             if traversed == 4096 {
-                try checkingCancellation()
+                try progress(256)
                 traversed = 0
             }
             traversed += 1
@@ -61,7 +62,7 @@ public enum DEFTokenizer {
             }
         }
         if !current.isEmpty { tokens.append(current) }
-        try checkingCancellation()
+        try progress(traversed / 16 + 1)
         return tokens
     }
 }

@@ -4,12 +4,13 @@ import LayoutIR
 /// Parses DEF text data into a DEFDocument.
 public enum DEFLibraryReader {
 
-    public static func read(_ data: Data) throws -> DEFDocument {
+    /// - Parameter progress: Receives the completed work. Its errors end the operation.
+    public static func read(_ data: Data, progress: CodecProgress = { _ in }) throws -> DEFDocument {
         guard let text = String(data: data, encoding: .utf8) else {
             throw DEFError.invalidEncoding
         }
 
-        return try readTokens(DEFTokenizer.tokenize(text), strict: false, isCancelled: { false }).0
+        return try readTokens(DEFTokenizer.tokenize(text, progress: progress), strict: false, progress: progress).0
     }
 
     /// Admits explicit source units and represented net geometry/connectivity for routed PEX.
@@ -19,26 +20,27 @@ public enum DEFLibraryReader {
         guard maximumSourceBytes > 0, data.count <= maximumSourceBytes else {
             throw DEFError.sourceLimitExceeded(maximumBytes: maximumSourceBytes, actualBytes: data.count)
         }
-        try checkCancellation(isCancelled)
+        func progress(_: Int) throws { if isCancelled() { throw DEFError.cancelled } }
+        try progress(0)
         guard let text = String(data: data, encoding: .utf8) else { throw DEFError.invalidEncoding }
-        let tokens = try DEFTokenizer.tokenize(text, checkingCancellation: { try checkCancellation(isCancelled) })
-        let (document, units) = try readTokens(tokens, strict: true, isCancelled: isCancelled)
+        let tokens = try DEFTokenizer.tokenize(text, progress: progress)
+        let (document, units) = try readTokens(tokens, strict: true, progress: progress)
         guard let units else {
             throw DEFError.unsupportedSourceFeature(context: "DEF source", feature: "omitted UNITS DISTANCE MICRONS")
         }
-        try checkCancellation(isCancelled)
+        try progress(0)
         return DEFSourceDocument(document: document, unitsDeclaration: units)
     }
 
     private static func readTokens(
-        _ tokens: [String], strict: Bool, isCancelled: () -> Bool
+        _ tokens: [String], strict: Bool, progress: CodecProgress
     ) throws -> (DEFDocument, DEFSourceDocument.UnitsDeclaration?) {
         var doc = DEFDocument()
         var unitsDeclaration: DEFSourceDocument.UnitsDeclaration?
         var i = 0
 
         while i < tokens.count {
-            try checkCancellation(isCancelled)
+            try progress(1)
             switch tokens[i].uppercased() {
             case "VERSION":
                 i += 1
@@ -80,6 +82,7 @@ public enum DEFLibraryReader {
                 }
                 i += 1
                 while i < tokens.count && tokens[i] != ";" {
+                    try progress(1)
                     if tokens[i].uppercased() == "MICRONS" {
                         i += 1
                         doc.dbuPerMicron = try parseDouble(tokens, at: i, context: "UNITS DISTANCE MICRONS")
@@ -90,22 +93,22 @@ public enum DEFLibraryReader {
 
             case "DIEAREA":
                 i += 1
-                let (area, next) = try parseDieArea(tokens, from: i)
+                let (area, next) = try parseDieArea(tokens, from: i, progress: progress)
                 doc.dieArea = area
                 i = next
 
             case "ROW":
-                let (row, next) = try parseRow(tokens, from: i)
+                let (row, next) = try parseRow(tokens, from: i, progress: progress)
                 if let row = row { doc.rows.append(row) }
                 i = next
 
             case "TRACKS":
-                let (track, next) = try parseTrackLine(tokens, from: i)
+                let (track, next) = try parseTrackLine(tokens, from: i, progress: progress)
                 if let track = track { doc.tracks.append(track) }
                 i = next
 
             case "GCELLGRID":
-                let (grid, next) = try parseGCellGrid(tokens, from: i)
+                let (grid, next) = try parseGCellGrid(tokens, from: i, progress: progress)
                 if let grid = grid { doc.gcellGrids.append(grid) }
                 i = next
 
@@ -113,7 +116,7 @@ public enum DEFLibraryReader {
                 i += 1
                 if i < tokens.count, let _ = Int(tokens[i]) { i += 1 }
                 i = skip(";", tokens, i)
-                let (comps, next) = try parseComponents(tokens, from: i)
+                let (comps, next) = try parseComponents(tokens, from: i, progress: progress)
                 doc.components = comps
                 i = next
 
@@ -121,7 +124,7 @@ public enum DEFLibraryReader {
                 i += 1
                 if i < tokens.count, let _ = Int(tokens[i]) { i += 1 }
                 i = skip(";", tokens, i)
-                let (pins, next) = try parsePins(tokens, from: i)
+                let (pins, next) = try parsePins(tokens, from: i, progress: progress)
                 doc.pins = pins
                 i = next
 
@@ -129,7 +132,7 @@ public enum DEFLibraryReader {
                 i += 1
                 if i < tokens.count, let _ = Int(tokens[i]) { i += 1 }
                 i = skip(";", tokens, i)
-                let (nets, next) = try parseNets(tokens, from: i, strict: strict, isCancelled: isCancelled)
+                let (nets, next) = try parseNets(tokens, from: i, strict: strict, progress: progress)
                 doc.nets = nets
                 i = next
 
@@ -137,7 +140,7 @@ public enum DEFLibraryReader {
                 i += 1
                 if i < tokens.count, let _ = Int(tokens[i]) { i += 1 }
                 i = skip(";", tokens, i)
-                let (snets, next) = try parseSpecialNets(tokens, from: i, strict: strict, isCancelled: isCancelled)
+                let (snets, next) = try parseSpecialNets(tokens, from: i, strict: strict, progress: progress)
                 doc.specialNets = snets
                 i = next
 
@@ -145,7 +148,7 @@ public enum DEFLibraryReader {
                 i += 1
                 if i < tokens.count, let _ = Int(tokens[i]) { i += 1 }
                 i = skip(";", tokens, i)
-                let (vias, next) = try parseVias(tokens, from: i)
+                let (vias, next) = try parseVias(tokens, from: i, progress: progress)
                 doc.viaDefs = vias
                 i = next
 
@@ -153,7 +156,7 @@ public enum DEFLibraryReader {
                 i += 1
                 if i < tokens.count, let _ = Int(tokens[i]) { i += 1 }
                 i = skip(";", tokens, i)
-                let (blk, next) = try parseBlockages(tokens, from: i)
+                let (blk, next) = try parseBlockages(tokens, from: i, progress: progress)
                 doc.blockages = blk
                 i = next
 
@@ -161,7 +164,7 @@ public enum DEFLibraryReader {
                 i += 1
                 if i < tokens.count, let _ = Int(tokens[i]) { i += 1 }
                 i = skip(";", tokens, i)
-                let (reg, next) = try parseRegions(tokens, from: i)
+                let (reg, next) = try parseRegions(tokens, from: i, progress: progress)
                 doc.regions = reg
                 i = next
 
@@ -169,7 +172,7 @@ public enum DEFLibraryReader {
                 i += 1
                 if i < tokens.count, let _ = Int(tokens[i]) { i += 1 }
                 i = skip(";", tokens, i)
-                let (fills, next) = try parseFills(tokens, from: i)
+                let (fills, next) = try parseFills(tokens, from: i, progress: progress)
                 doc.fills = fills
                 i = next
 
@@ -177,13 +180,13 @@ public enum DEFLibraryReader {
                 i += 1
                 if i < tokens.count, let _ = Int(tokens[i]) { i += 1 }
                 i = skip(";", tokens, i)
-                let (grp, next) = parseGroups(tokens, from: i)
+                let (grp, next) = try parseGroups(tokens, from: i, progress: progress)
                 doc.groups = grp
                 i = next
 
             case "PROPERTYDEFINITIONS":
                 i += 1
-                let (defs, next) = parsePropertyDefinitions(tokens, from: i)
+                let (defs, next) = try parsePropertyDefinitions(tokens, from: i, progress: progress)
                 doc.propertyDefinitions = defs
                 i = next
 
@@ -208,10 +211,11 @@ public enum DEFLibraryReader {
 
     // MARK: - DIEAREA
 
-    private static func parseDieArea(_ tokens: [String], from start: Int) throws -> (DEFDieArea?, Int) {
+    private static func parseDieArea(_ tokens: [String], from start: Int, progress: CodecProgress) throws -> (DEFDieArea?, Int) {
         var i = start
         var points: [IRPoint] = []
         while i < tokens.count && tokens[i] != ";" {
+            try progress(1)
             if tokens[i] == "(" {
                 i += 1
                 if i + 1 < tokens.count {
@@ -234,11 +238,11 @@ public enum DEFLibraryReader {
 
     // MARK: - ROW
 
-    private static func parseRow(_ tokens: [String], from start: Int) throws -> (DEFRow?, Int) {
+    private static func parseRow(_ tokens: [String], from start: Int, progress: CodecProgress) throws -> (DEFRow?, Int) {
         var i = start
         guard tokens[i].uppercased() == "ROW" else { return (nil, i + 1) }
         i += 1
-        guard i + 4 < tokens.count else { return (nil, skipToSemicolon(tokens, i)) }
+        guard i + 4 < tokens.count else { return (nil, try skipToSemicolon(tokens, i, progress: progress)) }
         let rowName = tokens[i]; i += 1
         let siteName = tokens[i]; i += 1
         let originX = try parseInt32(tokens, at: i, context: "ROW \(rowName) origin x"); i += 1
@@ -248,6 +252,7 @@ public enum DEFLibraryReader {
         var numX: Int32 = 1, numY: Int32 = 1, stepX: Int32 = 0, stepY: Int32 = 0
 
         while i < tokens.count && tokens[i] != ";" {
+            try progress(1)
             if tokens[i].uppercased() == "DO" {
                 i += 1
                 if i < tokens.count { numX = try parseInt32(tokens, at: i, context: "ROW \(rowName) DO count x"); i += 1 }
@@ -270,13 +275,13 @@ public enum DEFLibraryReader {
 
     // MARK: - TRACKS
 
-    private static func parseTrackLine(_ tokens: [String], from start: Int) throws -> (DEFTrack?, Int) {
+    private static func parseTrackLine(_ tokens: [String], from start: Int, progress: CodecProgress) throws -> (DEFTrack?, Int) {
         var i = start
         guard tokens[i].uppercased() == "TRACKS" else { return (nil, i + 1) }
         i += 1
-        guard i + 3 < tokens.count else { return (nil, skipToSemicolon(tokens, i)) }
+        guard i + 3 < tokens.count else { return (nil, try skipToSemicolon(tokens, i, progress: progress)) }
         guard let dir = DEFTrack.TrackDirection(rawValue: tokens[i].uppercased()) else {
-            return (nil, skipToSemicolon(tokens, i))
+            return (nil, try skipToSemicolon(tokens, i, progress: progress))
         }
         i += 1
         let startVal = try parseInt32(tokens, at: i, context: "TRACKS start"); i += 1
@@ -287,6 +292,7 @@ public enum DEFLibraryReader {
 
         var layers: [String] = []
         while i < tokens.count && tokens[i] != ";" {
+            try progress(1)
             if tokens[i].uppercased() == "LAYER" {
                 i += 1
                 if i < tokens.count && tokens[i] != ";" { layers.append(tokens[i]); i += 1 }
@@ -302,13 +308,13 @@ public enum DEFLibraryReader {
 
     // MARK: - GCELLGRID
 
-    private static func parseGCellGrid(_ tokens: [String], from start: Int) throws -> (DEFGCellGrid?, Int) {
+    private static func parseGCellGrid(_ tokens: [String], from start: Int, progress: CodecProgress) throws -> (DEFGCellGrid?, Int) {
         var i = start
         guard tokens[i].uppercased() == "GCELLGRID" else { return (nil, i + 1) }
         i += 1
-        guard i + 3 < tokens.count else { return (nil, skipToSemicolon(tokens, i)) }
+        guard i + 3 < tokens.count else { return (nil, try skipToSemicolon(tokens, i, progress: progress)) }
         guard let dir = DEFTrack.TrackDirection(rawValue: tokens[i].uppercased()) else {
-            return (nil, skipToSemicolon(tokens, i))
+            return (nil, try skipToSemicolon(tokens, i, progress: progress))
         }
         i += 1
         let startVal = try parseInt32(tokens, at: i, context: "GCELLGRID start"); i += 1
@@ -323,11 +329,12 @@ public enum DEFLibraryReader {
 
     // MARK: - COMPONENTS
 
-    private static func parseComponents(_ tokens: [String], from start: Int) throws -> ([DEFComponent], Int) {
+    private static func parseComponents(_ tokens: [String], from start: Int, progress: CodecProgress) throws -> ([DEFComponent], Int) {
         var i = start
         var comps: [DEFComponent] = []
 
         while i < tokens.count {
+            try progress(1)
             let upper = tokens[i].uppercased()
             if upper == "END" {
                 i += 1
@@ -348,6 +355,7 @@ public enum DEFLibraryReader {
                 var props: [DEFProperty] = []
 
                 while i < tokens.count && tokens[i] != ";" {
+                    try progress(1)
                     if tokens[i] == "+" {
                         i += 1
                         guard i < tokens.count else { break }
@@ -375,7 +383,7 @@ public enum DEFLibraryReader {
                             if i < tokens.count { source = tokens[i]; i += 1 }
                         } else if kw == "PROPERTY" {
                             i += 1
-                            let (p, next) = parseProperties(tokens, from: i)
+                            let (p, next) = try parseProperties(tokens, from: i, progress: progress)
                             props = p; i = next
                         } else {
                             i += 1
@@ -399,7 +407,7 @@ public enum DEFLibraryReader {
 
     // MARK: - PINS
 
-    private static func parsePins(_ tokens: [String], from start: Int) throws -> ([DEFPin], Int) {
+    private static func parsePins(_ tokens: [String], from start: Int, progress: CodecProgress) throws -> ([DEFPin], Int) {
         var i = start
         var pins: [DEFPin] = []
 
@@ -427,6 +435,7 @@ public enum DEFLibraryReader {
         }
 
         while i < tokens.count {
+            try progress(1)
             if tokens[i].uppercased() == "END" {
                 i += 1
                 if i < tokens.count && tokens[i].uppercased() == "PINS" { i += 1 }
@@ -437,6 +446,7 @@ public enum DEFLibraryReader {
             var pin = DEFPin(name: name)
             var explicitPort = false
             while i < tokens.count && tokens[i] != ";" {
+                try progress(1)
                 try require("+", pinName: name)
                 let kw = try value(pinName: name, field: "pin clause").uppercased()
                 switch kw {
@@ -472,6 +482,7 @@ public enum DEFLibraryReader {
                     }
                     var rects: [DEFRect] = []
                     while i < tokens.count && tokens[i] == "(" {
+                        try progress(1)
                         let first = try point(pinName: name, field: "layer rect first")
                         let second = try point(pinName: name, field: "layer rect second")
                         rects.append(DEFRect(x1: first.0, y1: first.1, x2: second.0, y2: second.1))
@@ -495,7 +506,7 @@ public enum DEFLibraryReader {
                 case "SPECIAL":
                     pin.special = true
                 case "PROPERTY":
-                    let (properties, next) = parseProperties(tokens, from: i)
+                    let (properties, next) = try parseProperties(tokens, from: i, progress: progress)
                     pin.properties.append(contentsOf: properties); i = next
                 default:
                     // FIXME(INCOMPLETE_IMPLEMENTATION): Polygon/via and other pin clauses lack AST storage.
@@ -512,12 +523,12 @@ public enum DEFLibraryReader {
     // MARK: - NETS
 
     private static func parseNets(_ tokens: [String], from start: Int, strict: Bool,
-                                  isCancelled: () -> Bool) throws -> ([DEFNet], Int) {
+                                  progress: CodecProgress) throws -> ([DEFNet], Int) {
         var i = start
         var nets: [DEFNet] = []
 
         while i < tokens.count {
-            try checkCancellation(isCancelled)
+            try progress(1)
             if tokens[i].uppercased() == "END" {
                 i += 1
                 if i < tokens.count && tokens[i].uppercased() == "NETS" { i += 1 }
@@ -537,7 +548,7 @@ public enum DEFLibraryReader {
                 var hasNetClauses = false
 
                 while i < tokens.count && tokens[i] != ";" {
-                    try checkCancellation(isCancelled)
+                    try progress(1)
                     if tokens[i] == "(" {
                         if strict && hasNetClauses {
                             throw DEFError.unsupportedSourceFeature(context: "NET \(name)", feature: "connection after net clauses")
@@ -567,14 +578,14 @@ public enum DEFLibraryReader {
                         } else if kw == "ROUTED" || kw == "FIXED" || kw == "COVER" || kw == "NOSHIELD" || kw == "NEW" {
                             let status = DEFRouteWire.RouteStatus(rawValue: kw) ?? .routed
                             i += 1
-                            let (wire, next) = try parseRegularWire(tokens, from: i, status: status, netName: name, strict: strict, isCancelled: isCancelled)
+                            let (wire, next) = try parseRegularWire(tokens, from: i, status: status, netName: name, strict: strict, progress: progress)
                             routing.append(wire)
                             i = next
                         } else if ["NONDEFAULTRULE", "TAPER", "TAPERRULE", "STYLE", "MASK", "RECT", "VIRTUAL"].contains(kw) {
                             throw DEFError.unsupportedRouteFeature(context: "NET \(name)", feature: kw)
                         } else if kw == "PROPERTY" {
                             i += 1
-                            let (p, next) = parseProperties(tokens, from: i)
+                            let (p, next) = try parseProperties(tokens, from: i, progress: progress)
                             props = p; i = next
                         } else {
                             // FIXME(INCOMPLETE_IMPLEMENTATION): Ordinary reads skip unretained net clauses.
@@ -605,7 +616,7 @@ public enum DEFLibraryReader {
 
     private static func parseRegularWire(
         _ tokens: [String], from start: Int, status: DEFRouteWire.RouteStatus, netName: String, strict: Bool,
-        isCancelled: () -> Bool
+        progress: CodecProgress
     ) throws -> (DEFRouteWire, Int) {
         var i = start
         guard i < tokens.count else { throw DEFError.missingNumber(context: "NET \(netName) route layer") }
@@ -614,7 +625,7 @@ public enum DEFLibraryReader {
         var points: [IRPoint] = []
         var extensions: [Int32?] = []
         while i < tokens.count && tokens[i] == "(" {
-            try checkCancellation(isCancelled)
+            try progress(1)
             i += 1
             let x = i < tokens.count && tokens[i] == "*"
                 ? try previousRoutePoint(points, axis: "x", context: "NET \(netName) route wildcard")
@@ -682,12 +693,12 @@ public enum DEFLibraryReader {
     // MARK: - SPECIALNETS
 
     private static func parseSpecialNets(_ tokens: [String], from start: Int, strict: Bool,
-                                         isCancelled: () -> Bool) throws -> ([DEFSpecialNet], Int) {
+                                         progress: CodecProgress) throws -> ([DEFSpecialNet], Int) {
         var i = start
         var snets: [DEFSpecialNet] = []
 
         while i < tokens.count {
-            try checkCancellation(isCancelled)
+            try progress(1)
             if tokens[i].uppercased() == "END" {
                 i += 1
                 if i < tokens.count && tokens[i].uppercased() == "SPECIALNETS" { i += 1 }
@@ -704,7 +715,7 @@ public enum DEFLibraryReader {
 
                 // Parse connections before + keywords
                 while i < tokens.count && tokens[i] == "(" {
-                    try checkCancellation(isCancelled)
+                    try progress(1)
                     i += 1
                     if strict { try validateSourceConnection(tokens, at: i, context: "SPECIALNET \(name)") }
                     if i + 1 < tokens.count {
@@ -716,7 +727,7 @@ public enum DEFLibraryReader {
                 }
 
                 while i < tokens.count && tokens[i] != ";" {
-                    try checkCancellation(isCancelled)
+                    try progress(1)
                     if tokens[i] == "+" || tokens[i].uppercased() == "NEW" {
                         if tokens[i] == "+" { i += 1 }
                         guard i < tokens.count else { break }
@@ -759,7 +770,7 @@ public enum DEFLibraryReader {
 
                                 var points: [DEFRoutePoint] = []
                                 while i < tokens.count && tokens[i] == "(" {
-                                    try checkCancellation(isCancelled)
+                                    try progress(1)
                                     i += 1
                                     var pt = DEFRoutePoint()
                                     if i < tokens.count {
@@ -823,7 +834,7 @@ public enum DEFLibraryReader {
                             if i < tokens.count, let w = Int(tokens[i]) { snet.weight = w; i += 1 }
                         } else if kw == "PROPERTY" {
                             i += 1
-                            let (p, next) = parseProperties(tokens, from: i)
+                            let (p, next) = try parseProperties(tokens, from: i, progress: progress)
                             snet.properties = p; i = next
                         } else {
                             // FIXME(INCOMPLETE_IMPLEMENTATION): Ordinary reads skip unretained special-net clauses.
@@ -853,11 +864,12 @@ public enum DEFLibraryReader {
 
     // MARK: - VIAS
 
-    private static func parseVias(_ tokens: [String], from start: Int) throws -> ([DEFViaDef], Int) {
+    private static func parseVias(_ tokens: [String], from start: Int, progress: CodecProgress) throws -> ([DEFViaDef], Int) {
         var i = start
         var vias: [DEFViaDef] = []
 
         while i < tokens.count {
+            try progress(1)
             if tokens[i].uppercased() == "END" {
                 i += 1
                 if i < tokens.count && tokens[i].uppercased() == "VIAS" { i += 1 }
@@ -870,6 +882,7 @@ public enum DEFLibraryReader {
                 var via = DEFViaDef(name: name)
 
                 while i < tokens.count && tokens[i] != ";" {
+                    try progress(1)
                     if tokens[i] == "+" {
                         i += 1
                         guard i < tokens.count else { break }
@@ -966,11 +979,12 @@ public enum DEFLibraryReader {
 
     // MARK: - BLOCKAGES
 
-    private static func parseBlockages(_ tokens: [String], from start: Int) throws -> ([DEFBlockage], Int) {
+    private static func parseBlockages(_ tokens: [String], from start: Int, progress: CodecProgress) throws -> ([DEFBlockage], Int) {
         var i = start
         var blockages: [DEFBlockage] = []
 
         while i < tokens.count {
+            try progress(1)
             if tokens[i].uppercased() == "END" {
                 i += 1
                 if i < tokens.count && tokens[i].uppercased() == "BLOCKAGES" { i += 1 }
@@ -1002,6 +1016,7 @@ public enum DEFLibraryReader {
                 var polygons: [[IRPoint]] = []
 
                 while i < tokens.count && tokens[i] != ";" {
+                    try progress(1)
                     if tokens[i] == "+" {
                         i += 1
                         guard i < tokens.count else { break }
@@ -1038,6 +1053,7 @@ public enum DEFLibraryReader {
                         i += 1
                         var pts: [IRPoint] = []
                         while i < tokens.count && tokens[i] == "(" {
+                            try progress(1)
                             i += 1
                             if i + 1 < tokens.count {
                                 let x = try parseInt32(tokens, at: i, context: "BLOCKAGE POLYGON x")
@@ -1066,11 +1082,12 @@ public enum DEFLibraryReader {
 
     // MARK: - REGIONS
 
-    private static func parseRegions(_ tokens: [String], from start: Int) throws -> ([DEFRegion], Int) {
+    private static func parseRegions(_ tokens: [String], from start: Int, progress: CodecProgress) throws -> ([DEFRegion], Int) {
         var i = start
         var regions: [DEFRegion] = []
 
         while i < tokens.count {
+            try progress(1)
             if tokens[i].uppercased() == "END" {
                 i += 1
                 if i < tokens.count && tokens[i].uppercased() == "REGIONS" { i += 1 }
@@ -1084,6 +1101,7 @@ public enum DEFLibraryReader {
                 var regionType: DEFRegion.RegionType?
 
                 while i < tokens.count && tokens[i] != ";" {
+                    try progress(1)
                     if tokens[i] == "(" {
                         i += 1
                         if i + 1 < tokens.count {
@@ -1129,11 +1147,12 @@ public enum DEFLibraryReader {
 
     // MARK: - FILLS
 
-    private static func parseFills(_ tokens: [String], from start: Int) throws -> ([DEFFill], Int) {
+    private static func parseFills(_ tokens: [String], from start: Int, progress: CodecProgress) throws -> ([DEFFill], Int) {
         var i = start
         var fills: [DEFFill] = []
 
         while i < tokens.count {
+            try progress(1)
             if tokens[i].uppercased() == "END" {
                 i += 1
                 if i < tokens.count && tokens[i].uppercased() == "FILLS" { i += 1 }
@@ -1154,6 +1173,7 @@ public enum DEFLibraryReader {
                 }
 
                 while i < tokens.count && tokens[i] != ";" {
+                    try progress(1)
                     if tokens[i] == "+" {
                         i += 1
                         if i < tokens.count && tokens[i].uppercased() == "OPC" {
@@ -1182,6 +1202,7 @@ public enum DEFLibraryReader {
                         i += 1
                         var pts: [IRPoint] = []
                         while i < tokens.count && tokens[i] == "(" {
+                            try progress(1)
                             i += 1
                             if i + 1 < tokens.count {
                                 let x = try parseInt32(tokens, at: i, context: "FILL POLYGON x")
@@ -1208,11 +1229,12 @@ public enum DEFLibraryReader {
 
     // MARK: - GROUPS
 
-    private static func parseGroups(_ tokens: [String], from start: Int) -> ([DEFGroup], Int) {
+    private static func parseGroups(_ tokens: [String], from start: Int, progress: CodecProgress) throws -> ([DEFGroup], Int) {
         var i = start
         var groups: [DEFGroup] = []
 
         while i < tokens.count {
+            try progress(1)
             if tokens[i].uppercased() == "END" {
                 i += 1
                 if i < tokens.count && tokens[i].uppercased() == "GROUPS" { i += 1 }
@@ -1228,10 +1250,12 @@ public enum DEFLibraryReader {
 
                 // Component names before +
                 while i < tokens.count && tokens[i] != "+" && tokens[i] != ";" {
+                    try progress(1)
                     components.append(tokens[i]); i += 1
                 }
 
                 while i < tokens.count && tokens[i] != ";" {
+                    try progress(1)
                     if tokens[i] == "+" {
                         i += 1
                         guard i < tokens.count else { break }
@@ -1241,7 +1265,7 @@ public enum DEFLibraryReader {
                             if i < tokens.count { region = tokens[i]; i += 1 }
                         } else if kw == "PROPERTY" {
                             i += 1
-                            let (p, next) = parseProperties(tokens, from: i)
+                            let (p, next) = try parseProperties(tokens, from: i, progress: progress)
                             props = p; i = next
                         } else {
                             i += 1
@@ -1263,11 +1287,12 @@ public enum DEFLibraryReader {
 
     // MARK: - PROPERTYDEFINITIONS
 
-    private static func parsePropertyDefinitions(_ tokens: [String], from start: Int) -> ([DEFPropertyDefinition], Int) {
+    private static func parsePropertyDefinitions(_ tokens: [String], from start: Int, progress: CodecProgress) throws -> ([DEFPropertyDefinition], Int) {
         var i = start
         var defs: [DEFPropertyDefinition] = []
 
         while i < tokens.count {
+            try progress(1)
             if tokens[i].uppercased() == "END" {
                 i += 1
                 if i < tokens.count && tokens[i].uppercased() == "PROPERTYDEFINITIONS" { i += 1 }
@@ -1283,6 +1308,7 @@ public enum DEFLibraryReader {
             var defaultValue: String?
             // Consume remaining tokens until semicolon, handling RANGE keyword
             while i < tokens.count && tokens[i] != ";" {
+                try progress(1)
                 let tok = tokens[i].uppercased()
                 if tok == "RANGE" {
                     i += 1  // skip RANGE
@@ -1304,10 +1330,6 @@ public enum DEFLibraryReader {
     }
 
     // MARK: - Helpers
-
-    private static func checkCancellation(_ isCancelled: () -> Bool) throws {
-        if isCancelled() { throw DEFError.cancelled }
-    }
 
     private static func skipSourceMetadata(_ tokens: [String], at index: Int, context: String) throws -> Int {
         let feature = tokens[index].uppercased()
@@ -1360,9 +1382,12 @@ public enum DEFLibraryReader {
         return i
     }
 
-    private static func skipToSemicolon(_ tokens: [String], _ start: Int) -> Int {
+    private static func skipToSemicolon(_ tokens: [String], _ start: Int, progress: CodecProgress) throws -> Int {
         var i = start
-        while i < tokens.count && tokens[i] != ";" { i += 1 }
+        while i < tokens.count && tokens[i] != ";" {
+            try progress(1)
+            i += 1
+        }
         return skip(";", tokens, i)
     }
 
@@ -1373,10 +1398,11 @@ public enum DEFLibraryReader {
         return s
     }
 
-    private static func parseProperties(_ tokens: [String], from start: Int) -> ([DEFProperty], Int) {
+    private static func parseProperties(_ tokens: [String], from start: Int, progress: CodecProgress) throws -> ([DEFProperty], Int) {
         var i = start
         var props: [DEFProperty] = []
         while i + 1 < tokens.count && tokens[i] != ";" && tokens[i] != "+" {
+            try progress(1)
             let key = tokens[i]; i += 1
             let value = unquote(tokens[i]); i += 1
             props.append(DEFProperty(key: key, value: value))

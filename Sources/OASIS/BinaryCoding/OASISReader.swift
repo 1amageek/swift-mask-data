@@ -47,7 +47,9 @@ public struct OASISReader: Sendable {
 
     /// Called by the library reader when a CBLOCK record type is encountered.
     /// Decompresses the data and replaces the remaining stream.
-    public mutating func handleCBlock() throws {
+    ///
+    /// - Parameter progress: Receives the bytes to produce and to move, in blocks of 4096, before they are produced.
+    public mutating func handleCBlock(progress: CodecProgress = { _ in }) throws {
         let compressionType = try readUnsignedInteger()
         guard compressionType == 0 else {
             throw OASISError.decompressFailure(offset: offset)
@@ -64,6 +66,7 @@ public struct OASISReader: Sendable {
         let compressedData = data[offset..<(offset + compressedByteCount)]
         let remainingAfterBlock = data[(offset + compressedByteCount)...]
 
+        try progress(uncompressedByteCount / 4096 + remainingAfterBlock.count / 4096 + 1)
         let decompressed = try decompressDeflate(Data(compressedData), expectedSize: uncompressedByteCount)
 
         // Replace data stream: decompressed content followed by remaining data

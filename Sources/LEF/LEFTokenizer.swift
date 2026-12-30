@@ -1,15 +1,22 @@
-import Foundation
+import LayoutIR
 
 /// Splits LEF text into tokens (words and punctuation).
 public enum LEFTokenizer {
 
-    public static func tokenize(_ text: String) throws -> [String] {
+    /// - Parameter progress: Receives the completed work. Its errors end the operation.
+    public static func tokenize(_ text: String, progress: CodecProgress = { _ in }) throws -> [String] {
         var tokens: [String] = []
         var current = ""
         var inComment = false
         var inQuote = false
+        var traversed = 0
 
         for ch in text {
+            if traversed == 4096 {
+                try progress(256)
+                traversed = 0
+            }
+            traversed += 1
             if inComment {
                 if ch == "\n" { inComment = false }
                 continue
@@ -62,6 +69,7 @@ public enum LEFTokenizer {
             }
         }
 
+        try progress(traversed / 16 + 1)
         guard !inQuote else { throw LEFError.unterminatedQuotedString }
         if !current.isEmpty {
             tokens.append(current)

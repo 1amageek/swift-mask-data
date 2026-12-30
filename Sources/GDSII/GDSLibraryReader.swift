@@ -5,14 +5,15 @@ import LayoutIR
 /// Converts GDSII binary data to an IRLibrary.
 public enum GDSLibraryReader {
 
-    public static func read(_ data: Data, options: GDSReadOptions = .default) throws -> IRLibrary {
+    /// - Parameter progress: Receives the completed work. Its errors end the operation.
+    public static func read(_ data: Data, options: GDSReadOptions = .default, progress: CodecProgress = { _ in }) throws -> IRLibrary {
         var reader = GDSRecordReader(data: data)
-        return try readLibrary(&reader, options: options)
+        return try readLibrary(&reader, options: options, progress: progress)
     }
 
     // MARK: - Library
 
-    private static func readLibrary(_ r: inout GDSRecordReader, options: GDSReadOptions) throws -> IRLibrary {
+    private static func readLibrary(_ r: inout GDSRecordReader, options: GDSReadOptions, progress: CodecProgress) throws -> IRLibrary {
         // HEADER
         let header = try r.readRecord()
         guard header.recordType == .header else {
@@ -72,13 +73,14 @@ public enum GDSLibraryReader {
         var cells: [IRCell] = []
         var foundEndlib = false
         while r.hasMore {
+            try progress(1)
             let nextType = try r.peekRecordType()
             if nextType == .endlib {
                 _ = try r.readRecord()
                 foundEndlib = true
                 break
             } else if nextType == .bgnstr {
-                let cell = try readCell(&r, options: options)
+                let cell = try readCell(&r, options: options, progress: progress)
                 cells.append(cell)
             } else if isOptionalLibraryRecord(nextType) {
                 _ = try r.readRecord()
@@ -105,7 +107,7 @@ public enum GDSLibraryReader {
 
     // MARK: - Cell
 
-    private static func readCell(_ r: inout GDSRecordReader, options: GDSReadOptions) throws -> IRCell {
+    private static func readCell(_ r: inout GDSRecordReader, options: GDSReadOptions, progress: CodecProgress) throws -> IRCell {
         // BGNSTR
         let bgnstr = try r.readRecord()
         let cellTimestamps = timestamps(from: bgnstr)
@@ -123,13 +125,14 @@ public enum GDSLibraryReader {
         var elements: [IRElement] = []
         var foundEndstr = false
         while r.hasMore {
+            try progress(1)
             let nextType = try r.peekRecordType()
             if nextType == .endstr {
                 _ = try r.readRecord()
                 foundEndstr = true
                 break
             }
-            if let element = try readElement(&r, options: options) {
+            if let element = try readElement(&r, options: options, progress: progress) {
                 elements.append(element)
             }
         }
@@ -170,32 +173,32 @@ public enum GDSLibraryReader {
 
     // MARK: - Elements
 
-    private static func readElement(_ r: inout GDSRecordReader, options: GDSReadOptions) throws -> IRElement? {
+    private static func readElement(_ r: inout GDSRecordReader, options: GDSReadOptions, progress: CodecProgress) throws -> IRElement? {
         let startOffset = r.currentOffset
         let startRec = try r.readRecord()
 
         switch startRec.recordType {
         case .boundary:
-            return try .boundary(readBoundary(&r))
+            return try .boundary(readBoundary(&r, progress: progress))
         case .path:
-            return try .path(readPath(&r))
+            return try .path(readPath(&r, progress: progress))
         case .sref:
-            return try .cellRef(readCellRef(&r))
+            return try .cellRef(readCellRef(&r, progress: progress))
         case .aref:
-            return try .arrayRef(readArrayRef(&r))
+            return try .arrayRef(readArrayRef(&r, progress: progress))
         case .text:
-            return try .text(readText(&r))
+            return try .text(readText(&r, progress: progress))
         case .box:
             switch options.boxMode {
             case .asBoundary:
-                return try .boundary(readBox(&r))
+                return try .boundary(readBox(&r, progress: progress))
             case .ignore:
-                try skipToEndel(&r)
+                try skipToEndel(&r, progress: progress)
                 return nil
             }
         case .node:
             // NODE is a connectivity hint, not visible geometry
-            try skipToEndel(&r)
+            try skipToEndel(&r, progress: progress)
             return nil
         default:
             throw GDSError.unsupportedRecord(
@@ -215,7 +218,7 @@ public enum GDSLibraryReader {
         }
     }
 
-    private static func readBoundary(_ r: inout GDSRecordReader) throws -> IRBoundary {
+    private static func readBoundary(_ r: inout GDSRecordReader, progress: CodecProgress) throws -> IRBoundary {
         var layer: Int16?
         var datatype: Int16?
         var points: [IRPoint] = []
@@ -223,6 +226,7 @@ public enum GDSLibraryReader {
         var foundEndel = false
 
         while r.hasMore {
+            try progress(1)
             let nextType = try r.peekRecordType()
             if nextType == .endel {
                 _ = try r.readRecord()
@@ -237,7 +241,7 @@ public enum GDSLibraryReader {
                 datatype = try requiredInt16(rec.payload, recordType: .datatype, context: "boundary")
             case .xy:
                 // Multi-XY: append points from consecutive XY records
-                points.append(contentsOf: try extractPoints(rec.payload, context: "boundary"))
+                points.append(contentsOf: try extractPoints(rec.payload, context: "boundary", progress: progress))
             case .propattr:
                 let prop = try readProperty(rec, r: &r)
                 properties.append(prop)
@@ -253,7 +257,7 @@ public enum GDSLibraryReader {
         return IRBoundary(layer: layer, datatype: datatype, points: points, properties: properties)
     }
 
-    private static func readPath(_ r: inout GDSRecordReader) throws -> IRPath {
+    private static func readPath(_ r: inout GDSRecordReader, progress: CodecProgress) throws -> IRPath {
         var layer: Int16?
         var datatype: Int16?
         var pathType: IRPathType = .flush
@@ -265,6 +269,7 @@ public enum GDSLibraryReader {
         var foundEndel = false
 
         while r.hasMore {
+            try progress(1)
             let nextType = try r.peekRecordType()
             if nextType == .endel {
                 _ = try r.readRecord()
@@ -289,7 +294,7 @@ public enum GDSLibraryReader {
                 if case .int32(let v) = rec.payload, let first = v.first { endExtension = first }
             case .xy:
                 // Multi-XY: append points from consecutive XY records
-                points.append(contentsOf: try extractPoints(rec.payload, context: "path"))
+                points.append(contentsOf: try extractPoints(rec.payload, context: "path", progress: progress))
             case .propattr:
                 let prop = try readProperty(rec, r: &r)
                 properties.append(prop)
@@ -309,7 +314,7 @@ public enum GDSLibraryReader {
         )
     }
 
-    private static func readCellRef(_ r: inout GDSRecordReader) throws -> IRCellRef {
+    private static func readCellRef(_ r: inout GDSRecordReader, progress: CodecProgress) throws -> IRCellRef {
         var cellName: String?
         var origin: IRPoint?
         var transform = IRTransform.identity
@@ -317,6 +322,7 @@ public enum GDSLibraryReader {
         var foundEndel = false
 
         while r.hasMore {
+            try progress(1)
             let nextType = try r.peekRecordType()
             if nextType == .endel {
                 _ = try r.readRecord()
@@ -342,7 +348,7 @@ public enum GDSLibraryReader {
                     transform = IRTransform(mirrorX: transform.mirrorX, magnification: transform.magnification, angle: first)
                 }
             case .xy:
-                let pts = try extractPoints(rec.payload, context: "sref")
+                let pts = try extractPoints(rec.payload, context: "sref", progress: progress)
                 if let first = pts.first { origin = first }
             case .propattr:
                 let prop = try readProperty(rec, r: &r)
@@ -360,7 +366,7 @@ public enum GDSLibraryReader {
         return IRCellRef(cellName: cellName, origin: origin, transform: transform, properties: properties)
     }
 
-    private static func readArrayRef(_ r: inout GDSRecordReader) throws -> IRArrayRef {
+    private static func readArrayRef(_ r: inout GDSRecordReader, progress: CodecProgress) throws -> IRArrayRef {
         var cellName: String?
         var transform = IRTransform.identity
         var columns: Int16?
@@ -370,6 +376,7 @@ public enum GDSLibraryReader {
         var foundEndel = false
 
         while r.hasMore {
+            try progress(1)
             let nextType = try r.peekRecordType()
             if nextType == .endel {
                 _ = try r.readRecord()
@@ -403,7 +410,7 @@ public enum GDSLibraryReader {
                 }
             case .xy:
                 // Multi-XY: append points from consecutive XY records
-                referencePoints.append(contentsOf: try extractPoints(rec.payload, context: "aref"))
+                referencePoints.append(contentsOf: try extractPoints(rec.payload, context: "aref", progress: progress))
             case .propattr:
                 let prop = try readProperty(rec, r: &r)
                 properties.append(prop)
@@ -423,7 +430,7 @@ public enum GDSLibraryReader {
         return IRArrayRef(cellName: cellName, transform: transform, columns: columns, rows: rows, referencePoints: referencePoints, properties: properties)
     }
 
-    private static func readText(_ r: inout GDSRecordReader) throws -> IRText {
+    private static func readText(_ r: inout GDSRecordReader, progress: CodecProgress) throws -> IRText {
         var layer: Int16?
         var texttype: Int16?
         var transform = IRTransform.identity
@@ -433,6 +440,7 @@ public enum GDSLibraryReader {
         var foundEndel = false
 
         while r.hasMore {
+            try progress(1)
             let nextType = try r.peekRecordType()
             if nextType == .endel {
                 _ = try r.readRecord()
@@ -456,7 +464,7 @@ public enum GDSLibraryReader {
                     transform = IRTransform(mirrorX: transform.mirrorX, magnification: transform.magnification, angle: first)
                 }
             case .xy:
-                let pts = try extractPoints(rec.payload, context: "text")
+                let pts = try extractPoints(rec.payload, context: "text", progress: progress)
                 if let first = pts.first { position = first }
             case .string:
                 if case .string(let s) = rec.payload { string = s }
@@ -476,7 +484,7 @@ public enum GDSLibraryReader {
         return IRText(layer: layer, texttype: texttype, transform: transform, position: position, string: string, properties: properties)
     }
 
-    private static func readBox(_ r: inout GDSRecordReader) throws -> IRBoundary {
+    private static func readBox(_ r: inout GDSRecordReader, progress: CodecProgress) throws -> IRBoundary {
         var layer: Int16?
         var boxtype: Int16?
         var points: [IRPoint] = []
@@ -484,6 +492,7 @@ public enum GDSLibraryReader {
         var foundEndel = false
 
         while r.hasMore {
+            try progress(1)
             let nextType = try r.peekRecordType()
             if nextType == .endel {
                 _ = try r.readRecord()
@@ -497,7 +506,7 @@ public enum GDSLibraryReader {
             case .boxtype:
                 boxtype = try requiredInt16(rec.payload, recordType: .boxtype, context: "box")
             case .xy:
-                points.append(contentsOf: try extractPoints(rec.payload, context: "box"))
+                points.append(contentsOf: try extractPoints(rec.payload, context: "box", progress: progress))
             case .propattr:
                 let prop = try readProperty(rec, r: &r)
                 properties.append(prop)
@@ -516,7 +525,7 @@ public enum GDSLibraryReader {
 
     // MARK: - Helpers
 
-    private static func extractPoints(_ payload: GDSRecordPayload, context: String) throws -> [IRPoint] {
+    private static func extractPoints(_ payload: GDSRecordPayload, context: String, progress: CodecProgress) throws -> [IRPoint] {
         guard case .int32(let values) = payload else {
             throw GDSError.missingRequiredRecord(.xy, context: "\(context) invalid payload")
         }
@@ -527,6 +536,7 @@ public enum GDSLibraryReader {
         points.reserveCapacity(values.count / 2)
         var i = 0
         while i + 1 < values.count {
+            try progress(1)
             points.append(IRPoint(x: values[i], y: values[i + 1]))
             i += 2
         }
@@ -569,8 +579,9 @@ public enum GDSLibraryReader {
         return IRProperty(attribute: attribute, value: value)
     }
 
-    private static func skipToEndel(_ r: inout GDSRecordReader) throws {
+    private static func skipToEndel(_ r: inout GDSRecordReader, progress: CodecProgress) throws {
         while r.hasMore {
+            try progress(1)
             let rec = try r.readRecord()
             if rec.recordType == .endel { break }
         }

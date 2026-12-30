@@ -5,7 +5,8 @@ import LayoutIR
 /// Converts OASIS binary data to an IRLibrary.
 public enum OASISLibraryReader {
 
-    public static func read(_ data: Data) throws -> IRLibrary {
+    /// - Parameter progress: Receives the completed work. Its errors end the operation.
+    public static func read(_ data: Data, progress: CodecProgress = { _ in }) throws -> IRLibrary {
         var reader = OASISReader(data: data)
 
         // Magic
@@ -35,6 +36,7 @@ public enum OASISLibraryReader {
         if offsetFlag == 0 {
             // Six table strictness/offset pairs are present in START.
             for _ in 0..<12 {
+                try progress(1)
                 _ = try reader.readUnsignedInteger()
             }
         }
@@ -51,6 +53,7 @@ public enum OASISLibraryReader {
         var acceptsLibraryProperties = true
 
         while reader.hasMore {
+            try progress(1)
             let recordByte = try reader.readByte()
             guard let recordType = OASISRecordType(rawValue: recordByte) else {
                 // Skip unknown records
@@ -66,7 +69,10 @@ public enum OASISLibraryReader {
             case .end:
                 let endOffset = reader.currentOffset - 1
                 if offsetFlag == 1 {
-                    for _ in 0..<12 { _ = try reader.readUnsignedInteger() }
+                    for _ in 0..<12 {
+                        try progress(1)
+                        _ = try reader.readUnsignedInteger()
+                    }
                 }
                 _ = try reader.readBString()
                 let validation = try reader.readUnsignedInteger()
@@ -82,7 +88,7 @@ public enum OASISLibraryReader {
                 guard acceptsLibraryProperties, try reader.peekByte() & 1 == 0 else {
                     throw OASISError.unsupportedGeometry(context: "library property", reason: "Only generic file-scoped string properties before tables are supported.")
                 }
-                _ = try readProperty(&reader, modal: &libraryPropertyModal, propNames: propNames)
+                _ = try readProperty(&reader, modal: &libraryPropertyModal, propNames: propNames, progress: progress)
                 try appendLibraryMetadata(from: libraryPropertyModal, to: &metadata)
             case .propertyRepeat:
                 guard acceptsLibraryProperties else {
@@ -101,7 +107,7 @@ public enum OASISLibraryReader {
                 let refNum = try reader.readUnsignedInteger()
                 let name = try reader.readAString()
                 let index = try checkedTableIndex(refNum, context: "prop-string reference")
-                appendPlaceholders(to: &propStrings, through: index)
+                try appendPlaceholders(to: &propStrings, through: index, progress: progress)
                 propStrings[index] = name
                 if libraryName.isEmpty { libraryName = name }
             case .cellname:
@@ -111,7 +117,7 @@ public enum OASISLibraryReader {
                 let refNum = try reader.readUnsignedInteger()
                 let name = try reader.readAString()
                 let index = try checkedTableIndex(refNum, context: "cell-name reference")
-                appendPlaceholders(to: &cellNames, through: index)
+                try appendPlaceholders(to: &cellNames, through: index, progress: progress)
                 cellNames[index] = name
             case .textstring:
                 textStrings.append(try reader.readAString())
@@ -119,7 +125,7 @@ public enum OASISLibraryReader {
                 let refNum = try reader.readUnsignedInteger()
                 let name = try reader.readAString()
                 let index = try checkedTableIndex(refNum, context: "text-string reference")
-                appendPlaceholders(to: &textStrings, through: index)
+                try appendPlaceholders(to: &textStrings, through: index, progress: progress)
                 textStrings[index] = name
             case .propname:
                 propNames.append(try reader.readAString())
@@ -127,19 +133,19 @@ public enum OASISLibraryReader {
                 let refNum = try reader.readUnsignedInteger()
                 let name = try reader.readAString()
                 let index = try checkedTableIndex(refNum, context: "prop-name reference")
-                appendPlaceholders(to: &propNames, through: index)
+                try appendPlaceholders(to: &propNames, through: index, progress: progress)
                 propNames[index] = name
             case .cell:
                 let cellName = try reader.readAString()
-                let cell = try readCellContents(&reader, name: cellName, cellNames: cellNames, textStrings: textStrings, propNames: propNames)
+                let cell = try readCellContents(&reader, name: cellName, cellNames: cellNames, textStrings: textStrings, propNames: propNames, progress: progress)
                 cells.append(cell)
             case .cellRef:
                 let refNum = try reader.readUnsignedInteger()
                 let cellName = try tableValue(cellNames, refNum: refNum, fallbackPrefix: "CELL_", context: "cell reference")
-                let cell = try readCellContents(&reader, name: cellName, cellNames: cellNames, textStrings: textStrings, propNames: propNames)
+                let cell = try readCellContents(&reader, name: cellName, cellNames: cellNames, textStrings: textStrings, propNames: propNames, progress: progress)
                 cells.append(cell)
             case .cblock:
-                try reader.handleCBlock()
+                try reader.handleCBlock(progress: progress)
             default:
                 throw OASISError.unexpectedRecord(
                     got: recordByte,
@@ -170,7 +176,8 @@ public enum OASISLibraryReader {
         name: String,
         cellNames: [String],
         textStrings: [String],
-        propNames: [String]
+        propNames: [String],
+        progress: CodecProgress
     ) throws -> IRCell {
         var elements: [IRElement] = []
         var properties: [IRProperty] = []
@@ -178,6 +185,7 @@ public enum OASISLibraryReader {
         var modal = OASISModalState()
 
         while reader.hasMore {
+            try progress(1)
             let nextByte = try reader.peekByte()
             guard let nextType = OASISRecordType(rawValue: nextByte) else {
                 throw OASISError.unknownRecordType(offset: reader.currentOffset, rawValue: nextByte)
@@ -195,97 +203,100 @@ public enum OASISLibraryReader {
             case .rectangle:
                 _ = try reader.readByte()
                 propertyTarget = try appendElements(
-                    try readRectangle(&reader, modal: &modal),
+                    try readRectangle(&reader, modal: &modal, progress: progress),
                     reader: &reader,
                     modal: &modal,
                     elements: &elements,
-                    propNames: propNames
+                    propNames: propNames, progress: progress
                 )
             case .polygon:
                 _ = try reader.readByte()
                 propertyTarget = try appendElements(
-                    try readPolygon(&reader, modal: &modal),
+                    try readPolygon(&reader, modal: &modal, progress: progress),
                     reader: &reader,
                     modal: &modal,
                     elements: &elements,
-                    propNames: propNames
+                    propNames: propNames, progress: progress
                 )
             case .path:
                 _ = try reader.readByte()
                 propertyTarget = try appendElements(
-                    try readPath(&reader, modal: &modal),
+                    try readPath(&reader, modal: &modal, progress: progress),
                     reader: &reader,
                     modal: &modal,
                     elements: &elements,
-                    propNames: propNames
+                    propNames: propNames, progress: progress
                 )
             case .text:
                 _ = try reader.readByte()
                 propertyTarget = try appendElements(
-                    try readText(&reader, modal: &modal, textStrings: textStrings),
+                    try readText(&reader, modal: &modal, textStrings: textStrings, progress: progress),
                     reader: &reader,
                     modal: &modal,
                     elements: &elements,
-                    propNames: propNames
+                    propNames: propNames, progress: progress
                 )
             case .placement:
                 _ = try reader.readByte()
-                let placed = try readPlacement(&reader, modal: &modal, withTransform: false, cellNames: cellNames)
-                propertyTarget = try appendElements(placed, reader: &reader, modal: &modal, elements: &elements, propNames: propNames)
+                let placed = try readPlacement(&reader, modal: &modal, withTransform: false, cellNames: cellNames, progress: progress)
+                propertyTarget = try appendElements(placed, reader: &reader, modal: &modal, elements: &elements, propNames: propNames, progress: progress)
             case .placementT:
                 _ = try reader.readByte()
-                let placed = try readPlacement(&reader, modal: &modal, withTransform: true, cellNames: cellNames)
-                propertyTarget = try appendElements(placed, reader: &reader, modal: &modal, elements: &elements, propNames: propNames)
+                let placed = try readPlacement(&reader, modal: &modal, withTransform: true, cellNames: cellNames, progress: progress)
+                propertyTarget = try appendElements(placed, reader: &reader, modal: &modal, elements: &elements, propNames: propNames, progress: progress)
             case .trapezoid:
                 _ = try reader.readByte()
                 propertyTarget = try appendElements(
-                    try readTrapezoid(&reader, modal: &modal, variant: .both),
+                    try readTrapezoid(&reader, modal: &modal, variant: .both, progress: progress),
                     reader: &reader,
                     modal: &modal,
                     elements: &elements,
-                    propNames: propNames
+                    propNames: propNames, progress: progress
                 )
             case .trapezoidA:
                 _ = try reader.readByte()
                 propertyTarget = try appendElements(
-                    try readTrapezoid(&reader, modal: &modal, variant: .a),
+                    try readTrapezoid(&reader, modal: &modal, variant: .a, progress: progress),
                     reader: &reader,
                     modal: &modal,
                     elements: &elements,
-                    propNames: propNames
+                    propNames: propNames, progress: progress
                 )
             case .trapezoidB:
                 _ = try reader.readByte()
                 propertyTarget = try appendElements(
-                    try readTrapezoid(&reader, modal: &modal, variant: .b),
+                    try readTrapezoid(&reader, modal: &modal, variant: .b, progress: progress),
                     reader: &reader,
                     modal: &modal,
                     elements: &elements,
-                    propNames: propNames
+                    propNames: propNames, progress: progress
                 )
             case .ctrapezoid:
                 _ = try reader.readByte()
                 propertyTarget = try appendElements(
-                    try readCTrapezoid(&reader, modal: &modal),
+                    try readCTrapezoid(&reader, modal: &modal, progress: progress),
                     reader: &reader,
                     modal: &modal,
                     elements: &elements,
-                    propNames: propNames
+                    propNames: propNames, progress: progress
                 )
             case .circle:
                 _ = try reader.readByte()
                 propertyTarget = try appendElements(
-                    try readCircle(&reader, modal: &modal),
+                    try readCircle(&reader, modal: &modal, progress: progress),
                     reader: &reader,
                     modal: &modal,
                     elements: &elements,
-                    propNames: propNames
+                    propNames: propNames, progress: progress
                 )
             case .property:
                 _ = try reader.readByte()
-                let property = try readProperty(&reader, modal: &modal, propNames: propNames)
+                let property = try readProperty(&reader, modal: &modal, propNames: propNames, progress: progress)
                 if let target = propertyTarget {
-                    for index in target { attachProperty(&elements[index], property) }
+                    for index in target {
+                        try progress(1)
+                        attachProperty(&elements[index], property)
+                    }
                 } else {
                     properties.append(property)
                 }
@@ -293,13 +304,16 @@ public enum OASISLibraryReader {
                 _ = try reader.readByte()
                 let property = try repeatedProperty(modal)
                 if let target = propertyTarget {
-                    for index in target { attachProperty(&elements[index], property) }
+                    for index in target {
+                        try progress(1)
+                        attachProperty(&elements[index], property)
+                    }
                 } else {
                     properties.append(property)
                 }
             case .cblock:
                 _ = try reader.readByte()
-                try reader.handleCBlock()
+                try reader.handleCBlock(progress: progress)
             case .pad:
                 _ = try reader.readByte()
             default:
@@ -319,7 +333,8 @@ public enum OASISLibraryReader {
         reader: inout OASISReader,
         modal: inout OASISModalState,
         elements: inout [IRElement],
-        propNames: [String]
+        propNames: [String],
+        progress: CodecProgress
     ) throws -> Range<Int> {
         let start = elements.count
         elements.append(contentsOf: newElements)
@@ -329,13 +344,13 @@ public enum OASISLibraryReader {
             elements: &elements,
             range: start..<elements.count,
             propNames: propNames
-        )
+        , progress: progress)
         return start..<elements.count
     }
 
     // MARK: - RECTANGLE
 
-    private static func readRectangle(_ reader: inout OASISReader, modal: inout OASISModalState) throws -> [IRElement] {
+    private static func readRectangle(_ reader: inout OASISReader, modal: inout OASISModalState, progress: CodecProgress) throws -> [IRElement] {
         let infoByte = try reader.readByte()
         if infoByte & 0x01 != 0 { modal.layer = try reader.readUnsignedInteger() }
         if infoByte & 0x02 != 0 { modal.datatype = try reader.readUnsignedInteger() }
@@ -359,7 +374,7 @@ public enum OASISLibraryReader {
 
         let points = try rectanglePoints(x: x, y: y, width: w, height: h, context: "rectangle points")
 
-        return try expand(.boundary(IRBoundary(layer: layer, datatype: datatype, points: points, properties: [])), repetition: repetition)
+        return try expand(.boundary(IRBoundary(layer: layer, datatype: datatype, points: points, properties: [])), repetition: repetition, progress: progress)
     }
 
     private static func readGeometryRepetitionIfPresent(
@@ -373,14 +388,15 @@ public enum OASISLibraryReader {
         return repetition
     }
 
-    private static func expand(_ element: IRElement, repetition: OASISRepetition?) throws -> [IRElement] {
+    private static func expand(_ element: IRElement, repetition: OASISRepetition?, progress: CodecProgress) throws -> [IRElement] {
         guard let repetition else { return [element] }
-        return try repetitionOffsets(for: repetition).map { offset in
-            try translate(element, by: offset)
+        return try repetitionOffsets(for: repetition, progress: progress).map { offset in
+            try progress(1)
+            return try translate(element, by: offset)
         }
     }
 
-    private static func repetitionOffsets(for repetition: OASISRepetition) throws -> [OASISDisplacement] {
+    private static func repetitionOffsets(for repetition: OASISRepetition, progress: CodecProgress) throws -> [OASISDisplacement] {
         switch repetition {
         case .grid(let columns, let rows, let colSpacing, let rowSpacing):
             var offsets: [OASISDisplacement] = []
@@ -388,8 +404,10 @@ public enum OASISLibraryReader {
             let colSpacing = try checkedInt64(colSpacing, context: "grid column spacing")
             let rowSpacing = try checkedInt64(rowSpacing, context: "grid row spacing")
             for row in 0..<rows {
+                try progress(1)
                 let rowIndex = try checkedInt64(row, context: "grid row index")
                 for column in 0..<columns {
+                    try progress(1)
                     let columnIndex = try checkedInt64(column, context: "grid column index")
                     offsets.append(OASISDisplacement(
                         dx: try checkedMultiply(columnIndex, colSpacing, context: "grid x offset"),
@@ -413,15 +431,17 @@ public enum OASISLibraryReader {
                 return OASISDisplacement(dx: 0, dy: try checkedMultiply(index, spacing, context: "uniform column offset"))
             }
         case .variableRow(let spacings):
-            return try cumulativeOffsets(spacings: spacings, axis: .x)
+            return try cumulativeOffsets(spacings: spacings, axis: .x, progress: progress)
         case .variableColumn(let spacings):
-            return try cumulativeOffsets(spacings: spacings, axis: .y)
+            return try cumulativeOffsets(spacings: spacings, axis: .y, progress: progress)
         case .arbitraryGrid(let columns, let rows, let colDisplacement, let rowDisplacement):
             var offsets: [OASISDisplacement] = []
             offsets.reserveCapacity(try checkedRepetitionElementCount(columns, rows, context: "arbitrary grid repetition"))
             for row in 0..<rows {
+                try progress(1)
                 let rowIndex = try checkedInt64(row, context: "arbitrary grid row index")
                 for column in 0..<columns {
+                    try progress(1)
                     let columnIndex = try checkedInt64(column, context: "arbitrary grid column index")
                     let columnDX = try checkedMultiply(columnIndex, colDisplacement.dx, context: "arbitrary grid column dx")
                     let rowDX = try checkedMultiply(rowIndex, rowDisplacement.dx, context: "arbitrary grid row dx")
@@ -436,7 +456,7 @@ public enum OASISLibraryReader {
             return offsets
         case .variableDisplacementRow(let displacements),
              .variableDisplacementColumn(let displacements):
-            return try cumulativeOffsets(displacements: displacements)
+            return try cumulativeOffsets(displacements: displacements, progress: progress)
         }
     }
 
@@ -445,10 +465,11 @@ public enum OASISLibraryReader {
         case y
     }
 
-    private static func cumulativeOffsets(spacings: [UInt64], axis: RepetitionAxis) throws -> [OASISDisplacement] {
+    private static func cumulativeOffsets(spacings: [UInt64], axis: RepetitionAxis, progress: CodecProgress) throws -> [OASISDisplacement] {
         var offsets = [OASISDisplacement(dx: 0, dy: 0)]
         var current: Int64 = 0
         for spacing in spacings {
+            try progress(1)
             current = try checkedAdd(current, checkedInt64(spacing, context: "variable repetition spacing"), context: "variable repetition offset")
             switch axis {
             case .x:
@@ -460,10 +481,11 @@ public enum OASISLibraryReader {
         return offsets
     }
 
-    private static func cumulativeOffsets(displacements: [OASISDisplacement]) throws -> [OASISDisplacement] {
+    private static func cumulativeOffsets(displacements: [OASISDisplacement], progress: CodecProgress) throws -> [OASISDisplacement] {
         var offsets = [OASISDisplacement(dx: 0, dy: 0)]
         var current = OASISDisplacement(dx: 0, dy: 0)
         for displacement in displacements {
+            try progress(1)
             current = OASISDisplacement(
                 dx: try checkedAdd(current.dx, displacement.dx, context: "variable displacement x offset"),
                 dy: try checkedAdd(current.dy, displacement.dy, context: "variable displacement y offset")
@@ -506,7 +528,7 @@ public enum OASISLibraryReader {
 
     // MARK: - POLYGON
 
-    private static func readPolygon(_ reader: inout OASISReader, modal: inout OASISModalState) throws -> [IRElement] {
+    private static func readPolygon(_ reader: inout OASISReader, modal: inout OASISModalState, progress: CodecProgress) throws -> [IRElement] {
         let infoByte = try reader.readByte()
         if infoByte & 0x01 != 0 { modal.layer = try reader.readUnsignedInteger() }
         if infoByte & 0x02 != 0 { modal.datatype = try reader.readUnsignedInteger() }
@@ -530,18 +552,19 @@ public enum OASISLibraryReader {
         var cx = Int64(originX)
         var cy = Int64(originY)
         for delta in deltas {
+            try progress(1)
             cx = try checkedAdd(cx, Int64(delta.x), context: "polygon x")
             cy = try checkedAdd(cy, Int64(delta.y), context: "polygon y")
             points.append(try checkedPoint(x: cx, y: cy, context: "polygon point"))
         }
         points.append(IRPoint(x: originX, y: originY))
 
-        return try expand(.boundary(IRBoundary(layer: layer, datatype: datatype, points: points, properties: [])), repetition: repetition)
+        return try expand(.boundary(IRBoundary(layer: layer, datatype: datatype, points: points, properties: [])), repetition: repetition, progress: progress)
     }
 
     // MARK: - PATH
 
-    private static func readPath(_ reader: inout OASISReader, modal: inout OASISModalState) throws -> [IRElement] {
+    private static func readPath(_ reader: inout OASISReader, modal: inout OASISModalState, progress: CodecProgress) throws -> [IRElement] {
         let infoByte = try reader.readByte()
         if infoByte & 0x01 != 0 { modal.layer = try reader.readUnsignedInteger() }
         if infoByte & 0x02 != 0 { modal.datatype = try reader.readUnsignedInteger() }
@@ -586,6 +609,7 @@ public enum OASISLibraryReader {
         var cx = Int64(originX)
         var cy = Int64(originY)
         for delta in deltas {
+            try progress(1)
             cx = try checkedAdd(cx, Int64(delta.x), context: "path x")
             cy = try checkedAdd(cy, Int64(delta.y), context: "path y")
             points.append(try checkedPoint(x: cx, y: cy, context: "path point"))
@@ -593,12 +617,12 @@ public enum OASISLibraryReader {
 
         return try expand(.path(IRPath(layer: layer, datatype: datatype, pathType: pathType, width: width, points: points, properties: [],
             beginExtension: pathType == .customExtension ? beginValue : nil,
-            endExtension: pathType == .customExtension ? endValue : nil)), repetition: repetition)
+            endExtension: pathType == .customExtension ? endValue : nil)), repetition: repetition, progress: progress)
     }
 
     // MARK: - TEXT
 
-    private static func readText(_ reader: inout OASISReader, modal: inout OASISModalState, textStrings: [String]) throws -> [IRElement] {
+    private static func readText(_ reader: inout OASISReader, modal: inout OASISModalState, textStrings: [String], progress: CodecProgress) throws -> [IRElement] {
         let infoByte = try reader.readByte()
 
         var textString = modal.textString ?? ""
@@ -634,7 +658,7 @@ public enum OASISLibraryReader {
             position: IRPoint(x: x, y: y),
             string: textString,
             properties: []
-        )), repetition: repetition)
+        )), repetition: repetition, progress: progress)
     }
 
     // MARK: - PLACEMENT
@@ -643,7 +667,8 @@ public enum OASISLibraryReader {
         _ reader: inout OASISReader,
         modal: inout OASISModalState,
         withTransform: Bool,
-        cellNames: [String]
+        cellNames: [String],
+        progress: CodecProgress
     ) throws -> [IRElement] {
         let infoByte = try reader.readByte()
 
@@ -735,7 +760,7 @@ public enum OASISLibraryReader {
                     properties: []
                 )),
                 repetition: rep
-            )
+            , progress: progress)
         }
 
         let x = try checkedInt32(modal.placementX ?? 0, context: "placement x")
@@ -757,7 +782,7 @@ public enum OASISLibraryReader {
         case b    // record 25: only delta_b (delta_a = 0)
     }
 
-    private static func readTrapezoid(_ reader: inout OASISReader, modal: inout OASISModalState, variant: TrapezoidVariant) throws -> [IRElement] {
+    private static func readTrapezoid(_ reader: inout OASISReader, modal: inout OASISModalState, variant: TrapezoidVariant, progress: CodecProgress) throws -> [IRElement] {
         let infoByte = try reader.readByte()
         // Bit layout: O(7) W(6) H(5) X(4) Y(3) R(2) D(1) L(0)
         if infoByte & 0x01 != 0 { modal.layer = try reader.readUnsignedInteger() }
@@ -815,12 +840,12 @@ public enum OASISLibraryReader {
             ]
         }
 
-        return try expand(.boundary(IRBoundary(layer: layer, datatype: datatype, points: points, properties: [])), repetition: repetition)
+        return try expand(.boundary(IRBoundary(layer: layer, datatype: datatype, points: points, properties: [])), repetition: repetition, progress: progress)
     }
 
     // MARK: - CTRAPEZOID
 
-    private static func readCTrapezoid(_ reader: inout OASISReader, modal: inout OASISModalState) throws -> [IRElement] {
+    private static func readCTrapezoid(_ reader: inout OASISReader, modal: inout OASISModalState, progress: CodecProgress) throws -> [IRElement] {
         let infoByte = try reader.readByte()
         // Bit layout: T(7) W(6) H(5) X(4) Y(3) R(2) D(1) L(0)
         if infoByte & 0x01 != 0 { modal.layer = try reader.readUnsignedInteger() }
@@ -843,12 +868,12 @@ public enum OASISLibraryReader {
         try validateCTrapezoidBounds(x: x, y: y, width: w, height: h)
 
         let points = try ctrapezoidPoints(type: ctrapTypeVal, x: x, y: y, w: w, h: h)
-        return try expand(.boundary(IRBoundary(layer: layer, datatype: datatype, points: points, properties: [])), repetition: repetition)
+        return try expand(.boundary(IRBoundary(layer: layer, datatype: datatype, points: points, properties: [])), repetition: repetition, progress: progress)
     }
 
     // MARK: - CIRCLE
 
-    private static func readCircle(_ reader: inout OASISReader, modal: inout OASISModalState) throws -> [IRElement] {
+    private static func readCircle(_ reader: inout OASISReader, modal: inout OASISModalState, progress: CodecProgress) throws -> [IRElement] {
         let infoByte = try reader.readByte()
         // Bit layout: 0 0 R(5) X(4) Y(3) R(2) D(1) L(0) — R(5) = radius flag
         if infoByte & 0x01 != 0 { modal.layer = try reader.readUnsignedInteger() }
@@ -870,6 +895,7 @@ public enum OASISLibraryReader {
         var points: [IRPoint] = []
         points.reserveCapacity(segCount + 1)
         for i in 0..<segCount {
+            try progress(1)
             let angle = 2.0 * Double.pi * Double(i) / Double(segCount)
             let dx = Int64(Double(radius) * cos(angle))
             let dy = Int64(Double(radius) * sin(angle))
@@ -881,7 +907,7 @@ public enum OASISLibraryReader {
         }
         points.append(points[0]) // close polygon
 
-        return try expand(.boundary(IRBoundary(layer: layer, datatype: datatype, points: points, properties: [])), repetition: repetition)
+        return try expand(.boundary(IRBoundary(layer: layer, datatype: datatype, points: points, properties: [])), repetition: repetition, progress: progress)
     }
 
     // MARK: - PROPERTY
@@ -889,7 +915,8 @@ public enum OASISLibraryReader {
     private static func readProperty(
         _ reader: inout OASISReader,
         modal: inout OASISModalState,
-        propNames: [String]
+        propNames: [String],
+        progress: CodecProgress
     ) throws -> IRProperty {
         let infoByte = try reader.readByte()
         // OASIS spec layout: UUUU(7:4) V(3) C(2) T(1) S(0)
@@ -927,6 +954,7 @@ public enum OASISLibraryReader {
                 valueCount = uuuu
             }
             for _ in 0..<valueCount {
+                try progress(1)
                 values.append(try reader.readPropertyValue())
             }
             modal.lastPropertyValues = values
@@ -950,23 +978,27 @@ public enum OASISLibraryReader {
         modal: inout OASISModalState,
         elements: inout [IRElement],
         range: Range<Int>,
-        propNames: [String]
+        propNames: [String],
+        progress: CodecProgress
     ) throws {
         guard !range.isEmpty else { return }
         while reader.hasMore {
+            try progress(1)
             let nextByte = try reader.peekByte()
             guard let nextType = OASISRecordType(rawValue: nextByte) else { break }
             switch nextType {
             case .property:
                 _ = try reader.readByte()
-                let property = try readProperty(&reader, modal: &modal, propNames: propNames)
+                let property = try readProperty(&reader, modal: &modal, propNames: propNames, progress: progress)
                 for index in range {
+                    try progress(1)
                     attachProperty(&elements[index], property)
                 }
             case .propertyRepeat:
                 _ = try reader.readByte()
                 let irProp = try repeatedProperty(modal)
                 for index in range {
+                    try progress(1)
                     attachProperty(&elements[index], irProp)
                 }
             default:
@@ -1095,8 +1127,9 @@ public enum OASISLibraryReader {
         try checkedCollectionElementCount(value, context: context)
     }
 
-    private static func appendPlaceholders(to table: inout [String], through index: Int) {
+    private static func appendPlaceholders(to table: inout [String], through index: Int, progress: CodecProgress) throws {
         while table.count <= index {
+            try progress(1)
             table.append("")
         }
     }

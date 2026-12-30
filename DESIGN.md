@@ -61,6 +61,16 @@ only the exact rectilinear kernel. They throw
 There is no public approximate fallback path, so every consumer observes the
 same failure contract.
 
+## Observed work
+
+The readers of GDSII, OASIS, LEF and DEF and the writers of GDSII, OASIS and DEF take a
+`CodecProgress` closure. They report every record, element and token that they process, text
+in units of 16 characters and compressed data in units of 4096 bytes. The amount that a repetition or a compressed
+block produces is reported before its memory is taken. An error of the closure ends the
+codec and reaches the caller unchanged, so the caller owns limits and cancellation. The
+codec itself has neither. The conversion of the source bytes to text, and the search for the
+end of one statement, are single passes without a report.
+
 ## Extension point for implementation agents
 
 Agents adding a new format should add a codec target/file set, map it to

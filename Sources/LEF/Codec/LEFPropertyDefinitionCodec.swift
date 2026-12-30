@@ -1,10 +1,12 @@
+import LayoutIR
 import TechIR
 
 /// Retains declarations without interpreting assigned property-based process rules.
 enum LEFPropertyDefinitionCodec {
-    static func read(_ tokens: [String], from start: Int) throws -> (definitions: [IRTechPropertyDefinition], next: Int) {
+    static func read(_ tokens: [String], from start: Int, progress: CodecProgress) throws -> (definitions: [IRTechPropertyDefinition], next: Int) {
         var index = start, definitions: [IRTechPropertyDefinition] = []
         while index < tokens.count, tokens[index].uppercased() != "END" {
+            try progress(1)
             guard let end = tokens[index...].firstIndex(of: ";"), end - index >= 3,
                   let object = IRTechPropertyDefinition.ObjectType(rawValue: tokens[index].uppercased()),
                   let type = IRTechPropertyDefinition.ValueType(rawValue: tokens[index + 2].uppercased()) else {

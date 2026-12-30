@@ -1,20 +1,23 @@
 import Foundation
+import LayoutIR
 import TechIR
 
 /// Parses LEF text data into a LEFDocument.
 public enum LEFLibraryReader {
 
-    public static func read(_ data: Data) throws -> LEFDocument {
+    /// - Parameter progress: Receives the completed work. Its errors end the operation.
+    public static func read(_ data: Data, progress: CodecProgress = { _ in }) throws -> LEFDocument {
         guard let text = String(data: data, encoding: .utf8) else {
             throw LEFError.invalidEncoding
         }
 
-        let tokens = try LEFTokenizer.tokenize(text)
-        try LEFStrictValidator.validate(tokens)
+        let tokens = try LEFTokenizer.tokenize(text, progress: progress)
+        try LEFStrictValidator.validate(tokens, progress: progress)
         var doc = LEFDocument(dbuPerMicron: 100, hasDatabaseUnitsDeclaration: false)
         var i = 0
 
         while i < tokens.count {
+            try progress(1)
             switch tokens[i].uppercased() {
             case "VERSION":
                 i += 1
@@ -42,11 +45,11 @@ public enum LEFLibraryReader {
 
             case "UNITS":
                 i += 1
-                i = try parseUnits(tokens, from: i, doc: &doc)
+                i = try parseUnits(tokens, from: i, doc: &doc, progress: progress)
 
             case "LAYER":
                 i += 1
-                let (layer, next) = try parseLayer(tokens, from: i, definitions: doc.propertyDefinitions)
+                let (layer, next) = try parseLayer(tokens, from: i, definitions: doc.propertyDefinitions, progress: progress)
                 if let layer = layer {
                     try LEFStrictValidator.validate(layer)
                     doc.layers.append(layer)
@@ -55,7 +58,7 @@ public enum LEFLibraryReader {
 
             case "VIA":
                 i += 1
-                let (via, next) = parseVia(tokens, from: i)
+                let (via, next) = try parseVia(tokens, from: i, progress: progress)
                 if let via = via { doc.vias.append(via) }
                 i = next
 
@@ -66,19 +69,19 @@ public enum LEFLibraryReader {
 
             case "SITE":
                 i += 1
-                let (site, next) = parseSite(tokens, from: i)
+                let (site, next) = try parseSite(tokens, from: i, progress: progress)
                 if let site = site { doc.sites.append(site) }
                 i = next
 
             case "MACRO":
                 i += 1
-                let (macro, next) = try parseMacro(tokens, from: i)
+                let (macro, next) = try parseMacro(tokens, from: i, progress: progress)
                 if let macro = macro { doc.macros.append(macro) }
                 i = next
 
             case "PROPERTY":
                 i += 1
-                let (prop, next) = parseProperty(tokens, from: i)
+                let (prop, next) = try parseProperty(tokens, from: i, progress: progress)
                 if let prop = prop { doc.properties.append(prop) }
                 i = next
 
@@ -105,17 +108,17 @@ public enum LEFLibraryReader {
                 i = skipSemicolon(tokens, i + 2)
 
             case "PROPERTYDEFINITIONS":
-                let parsed = try LEFPropertyDefinitionCodec.read(tokens, from: i + 1)
+                let parsed = try LEFPropertyDefinitionCodec.read(tokens, from: i + 1, progress: progress)
                 doc.propertyDefinitions = parsed.definitions
                 i = parsed.next
 
             case "NONDEFAULTRULE":
                 i += 1
-                i = skipToEnd(tokens, from: i)
+                i = try skipToEnd(tokens, from: i, progress: progress)
 
             case "SPACING":
                 i += 1
-                i = skipToEndKeyword(tokens, from: i, keyword: "SPACING")
+                i = try skipToEndKeyword(tokens, from: i, keyword: "SPACING", progress: progress)
 
             case "END":
                 i += 1
@@ -133,9 +136,10 @@ public enum LEFLibraryReader {
 
     // MARK: - UNITS
 
-    private static func parseUnits(_ tokens: [String], from start: Int, doc: inout LEFDocument) throws -> Int {
+    private static func parseUnits(_ tokens: [String], from start: Int, doc: inout LEFDocument, progress: CodecProgress) throws -> Int {
         var i = start
         while i < tokens.count {
+            try progress(1)
             let upper = tokens[i].uppercased()
             if upper == "END" {
                 i += 1
@@ -159,7 +163,7 @@ public enum LEFLibraryReader {
 
     // MARK: - LAYER
 
-    private static func parseLayer(_ tokens: [String], from start: Int, definitions: [IRTechPropertyDefinition]) throws -> (LEFLayerDef?, Int) {
+    private static func parseLayer(_ tokens: [String], from start: Int, definitions: [IRTechPropertyDefinition], progress: CodecProgress) throws -> (LEFLayerDef?, Int) {
         guard start < tokens.count else { return (nil, start) }
         let name = tokens[start]
         var i = start + 1
@@ -193,6 +197,7 @@ public enum LEFLibraryReader {
         var antennaStatements: [IRTechAntennaStatement] = []
 
         while i < tokens.count {
+            try progress(1)
             let upper = tokens[i].uppercased()
             if upper == "END" {
                 i += 1
@@ -356,7 +361,7 @@ public enum LEFLibraryReader {
                 i = parsed.next
             case "SPACINGTABLE":
                 i += 1
-                let (tbl, next) = parseSpacingTable(tokens, from: i)
+                let (tbl, next) = try parseSpacingTable(tokens, from: i, progress: progress)
                 spacingTable = tbl
                 i = next
             case "MINIMUMDENSITY":
@@ -418,10 +423,10 @@ public enum LEFLibraryReader {
 
     // MARK: - SPACINGTABLE
 
-    private static func parseSpacingTable(_ tokens: [String], from start: Int) -> (LEFSpacingTable?, Int) {
+    private static func parseSpacingTable(_ tokens: [String], from start: Int, progress: CodecProgress) throws -> (LEFSpacingTable?, Int) {
         var i = start
         guard i < tokens.count && tokens[i].uppercased() == "PARALLELRUNLENGTH" else {
-            i = skipToSemicolon(tokens, i)
+            i = try skipToSemicolon(tokens, i, progress: progress)
             i = skipSemicolon(tokens, i)
             return (nil, i)
         }
@@ -429,6 +434,7 @@ public enum LEFLibraryReader {
 
         var prl: [Double] = []
         while i < tokens.count && tokens[i] != ";" {
+            try progress(1)
             if tokens[i].uppercased() == "WIDTH" { break }
             if let val = Double(tokens[i]) {
                 prl.append(val)
@@ -440,6 +446,7 @@ public enum LEFLibraryReader {
 
         var entries: [LEFSpacingTable.WidthEntry] = []
         while i < tokens.count {
+            try progress(1)
             let upper = tokens[i].uppercased()
             if upper == "WIDTH" {
                 i += 1
@@ -447,6 +454,7 @@ public enum LEFLibraryReader {
                 i += 1
                 var spacings: [Double] = []
                 while i < tokens.count && tokens[i] != ";" {
+                    try progress(1)
                     if tokens[i].uppercased() == "WIDTH" || tokens[i].uppercased() == "END" { break }
                     if let val = Double(tokens[i]) {
                         spacings.append(val)
@@ -468,7 +476,7 @@ public enum LEFLibraryReader {
 
     // MARK: - VIA
 
-    private static func parseVia(_ tokens: [String], from start: Int) -> (LEFViaDef?, Int) {
+    private static func parseVia(_ tokens: [String], from start: Int, progress: CodecProgress) throws -> (LEFViaDef?, Int) {
         guard start < tokens.count else { return (nil, start) }
         let name = tokens[start]
         var i = start + 1
@@ -484,6 +492,7 @@ public enum LEFLibraryReader {
 
         // Only qualifiers belong to the header; the first body LAYER is not a qualifier.
         while i < tokens.count && ["DEFAULT", "GENERATE"].contains(tokens[i].uppercased()) {
+            try progress(1)
             let upper = tokens[i].uppercased()
             if upper == "DEFAULT" { isDefault = true }
             if upper == "GENERATE" { isGenerate = true }
@@ -492,6 +501,7 @@ public enum LEFLibraryReader {
         i = skipSemicolon(tokens, i)
 
         while i < tokens.count {
+            try progress(1)
             let upper = tokens[i].uppercased()
             if upper == "END" {
                 i += 1
@@ -512,6 +522,7 @@ public enum LEFLibraryReader {
                     var rects: [LEFRect] = []
                     var polygons: [[LEFPoint]] = []
                     while i < tokens.count {
+                        try progress(1)
                         let kw = tokens[i].uppercased()
                         if kw == "RECT" {
                             i += 1
@@ -522,7 +533,7 @@ public enum LEFLibraryReader {
                             i = skipSemicolon(tokens, i)
                         } else if kw == "POLYGON" {
                             i += 1
-                            let (poly, next) = parsePolygon(tokens, from: i)
+                            let (poly, next) = try parsePolygon(tokens, from: i, progress: progress)
                             if !poly.isEmpty { polygons.append(poly) }
                             i = next
                             i = skipSemicolon(tokens, i)
@@ -587,13 +598,14 @@ public enum LEFLibraryReader {
 
     // MARK: - SITE
 
-    private static func parseSite(_ tokens: [String], from start: Int) -> (LEFSiteDef?, Int) {
+    private static func parseSite(_ tokens: [String], from start: Int, progress: CodecProgress) throws -> (LEFSiteDef?, Int) {
         guard start < tokens.count else { return (nil, start) }
         let name = tokens[start]
         var i = start + 1
         var site = LEFSiteDef(name: name)
 
         while i < tokens.count {
+            try progress(1)
             let upper = tokens[i].uppercased()
             if upper == "END" {
                 i += 1
@@ -612,6 +624,7 @@ public enum LEFLibraryReader {
             case "SYMMETRY":
                 i += 1
                 while i < tokens.count && tokens[i] != ";" {
+                    try progress(1)
                     if let sym = LEFMacroDef.Symmetry(rawValue: tokens[i].uppercased()) {
                         site.symmetry.append(sym)
                     }
@@ -638,13 +651,14 @@ public enum LEFLibraryReader {
 
     // MARK: - MACRO
 
-    private static func parseMacro(_ tokens: [String], from start: Int) throws -> (LEFMacroDef?, Int) {
+    private static func parseMacro(_ tokens: [String], from start: Int, progress: CodecProgress) throws -> (LEFMacroDef?, Int) {
         guard start < tokens.count else { return (nil, start) }
         let name = tokens[start]
         var i = start + 1
         var macro = LEFMacroDef(name: name)
 
         while i < tokens.count {
+            try progress(1)
             let upper = tokens[i].uppercased()
             if upper == "END" {
                 i += 1
@@ -678,6 +692,7 @@ public enum LEFLibraryReader {
             case "SYMMETRY":
                 i += 1
                 while i < tokens.count && tokens[i] != ";" {
+                    try progress(1)
                     if let sym = LEFMacroDef.Symmetry(rawValue: tokens[i].uppercased()) {
                         macro.symmetry.append(sym)
                     }
@@ -723,17 +738,17 @@ public enum LEFLibraryReader {
                 i = skipSemicolon(tokens, i)
             case "PROPERTY":
                 i += 1
-                let (prop, next) = parseProperty(tokens, from: i)
+                let (prop, next) = try parseProperty(tokens, from: i, progress: progress)
                 if let prop = prop { macro.properties.append(prop) }
                 i = next
             case "PIN":
                 i += 1
-                let (pin, next) = try parsePin(tokens, from: i)
+                let (pin, next) = try parsePin(tokens, from: i, progress: progress)
                 if let pin = pin { macro.pins.append(pin) }
                 i = next
             case "OBS":
                 i += 1
-                let (obs, next) = try parseOBS(tokens, from: i)
+                let (obs, next) = try parseOBS(tokens, from: i, progress: progress)
                 macro.obs = obs
                 i = next
             default:
@@ -746,13 +761,14 @@ public enum LEFLibraryReader {
 
     // MARK: - PIN
 
-    private static func parsePin(_ tokens: [String], from start: Int) throws -> (LEFPinDef?, Int) {
+    private static func parsePin(_ tokens: [String], from start: Int, progress: CodecProgress) throws -> (LEFPinDef?, Int) {
         guard start < tokens.count else { return (nil, start) }
         let name = tokens[start]
         var i = start + 1
         var pin = LEFPinDef(name: name)
 
         while i < tokens.count {
+            try progress(1)
             let upper = tokens[i].uppercased()
             if LEFPinAntennaCodec.commands.contains(upper) {
                 let parsed = try LEFPinAntennaCodec.read(tokens, from: i)
@@ -800,12 +816,12 @@ public enum LEFLibraryReader {
                 i = skipSemicolon(tokens, i)
             case "PROPERTY":
                 i += 1
-                let (prop, next) = parseProperty(tokens, from: i)
+                let (prop, next) = try parseProperty(tokens, from: i, progress: progress)
                 if let prop = prop { pin.properties.append(prop) }
                 i = next
             case "PORT":
                 i += 1
-                let (ports, next) = try parsePortMultiLayer(tokens, from: i)
+                let (ports, next) = try parsePortMultiLayer(tokens, from: i, progress: progress)
                 pin.ports.append(contentsOf: ports)
                 i = next
             default:
@@ -818,7 +834,7 @@ public enum LEFLibraryReader {
 
     // MARK: - PORT / OBS
 
-    private static func parsePortMultiLayer(_ tokens: [String], from start: Int) throws -> ([LEFPort], Int) {
+    private static func parsePortMultiLayer(_ tokens: [String], from start: Int, progress: CodecProgress) throws -> ([LEFPort], Int) {
         var i = start
         var ports: [LEFPort] = []
         var currentLayer = ""
@@ -838,6 +854,7 @@ public enum LEFLibraryReader {
         }
 
         while i < tokens.count {
+            try progress(1)
             let upper = tokens[i].uppercased()
             if upper == "END" {
                 if !currentLayer.isEmpty { ports.append(currentPort()) }
@@ -872,7 +889,7 @@ public enum LEFLibraryReader {
                 guard !currentLayer.isEmpty, let width = currentWidth else {
                     throw LEFError.invalidGeometry("PATH requires a previous WIDTH on its selected layer")
                 }
-                let (points, next) = parsePolygon(tokens, from: i)
+                let (points, next) = try parsePolygon(tokens, from: i, progress: progress)
                 let path = LEFPath(width: width, points: points)
                 try path.validateGeometry()
                 paths.append(path)
@@ -886,7 +903,7 @@ public enum LEFLibraryReader {
                 i = skipSemicolon(tokens, i)
             case "POLYGON":
                 i += 1
-                let (poly, next) = parsePolygon(tokens, from: i)
+                let (poly, next) = try parsePolygon(tokens, from: i, progress: progress)
                 if !poly.isEmpty { polygons.append(poly) }
                 i = skipSemicolon(tokens, next)
             case "VIA":
@@ -904,18 +921,19 @@ public enum LEFLibraryReader {
         return (ports, i)
     }
 
-    private static func parseOBS(_ tokens: [String], from start: Int) throws -> ([LEFPort], Int) {
-        try parsePortMultiLayer(tokens, from: start)
+    private static func parseOBS(_ tokens: [String], from start: Int, progress: CodecProgress) throws -> ([LEFPort], Int) {
+        try parsePortMultiLayer(tokens, from: start, progress: progress)
     }
 
     // MARK: - Property
 
-    private static func parseProperty(_ tokens: [String], from start: Int) -> (LEFProperty?, Int) {
+    private static func parseProperty(_ tokens: [String], from start: Int, progress: CodecProgress) throws -> (LEFProperty?, Int) {
         var i = start
         guard i < tokens.count else { return (nil, i) }
         let key = tokens[i]; i += 1
         var valueParts: [String] = []
         while i < tokens.count && tokens[i] != ";" {
+            try progress(1)
             valueParts.append(tokens[i])
             i += 1
         }
@@ -940,7 +958,7 @@ public enum LEFLibraryReader {
         return (LEFRect(x1: x1, y1: y1, x2: x2, y2: y2, mask: mask), i + 4)
     }
 
-    private static func parsePolygon(_ tokens: [String], from start: Int) -> ([LEFPoint], Int) {
+    private static func parsePolygon(_ tokens: [String], from start: Int, progress: CodecProgress) throws -> ([LEFPoint], Int) {
         var i = start
         // Handle optional MASK keyword
         if i < tokens.count && tokens[i].uppercased() == "MASK" {
@@ -949,6 +967,7 @@ public enum LEFLibraryReader {
         }
         var points: [LEFPoint] = []
         while i + 1 < tokens.count {
+            try progress(1)
             guard let x = Double(tokens[i]) else { break }
             guard let y = Double(tokens[i+1]) else { break }
             points.append(LEFPoint(x: x, y: y))
@@ -964,16 +983,20 @@ public enum LEFLibraryReader {
         return i
     }
 
-    private static func skipToSemicolon(_ tokens: [String], _ i: Int) -> Int {
+    private static func skipToSemicolon(_ tokens: [String], _ i: Int, progress: CodecProgress) throws -> Int {
         var j = i
-        while j < tokens.count && tokens[j] != ";" { j += 1 }
+        while j < tokens.count && tokens[j] != ";" {
+            try progress(1)
+            j += 1
+        }
         return j
     }
 
-    private static func skipToEnd(_ tokens: [String], from start: Int) -> Int {
+    private static func skipToEnd(_ tokens: [String], from start: Int, progress: CodecProgress) throws -> Int {
         var i = start
         let name = i < tokens.count ? tokens[i] : ""
         while i < tokens.count {
+            try progress(1)
             if tokens[i].uppercased() == "END" {
                 i += 1
                 if i < tokens.count && tokens[i] == name { i += 1 }
@@ -984,9 +1007,10 @@ public enum LEFLibraryReader {
         return i
     }
 
-    private static func skipToEndKeyword(_ tokens: [String], from start: Int, keyword: String) -> Int {
+    private static func skipToEndKeyword(_ tokens: [String], from start: Int, keyword: String, progress: CodecProgress) throws -> Int {
         var i = start
         while i < tokens.count {
+            try progress(1)
             if tokens[i].uppercased() == "END" {
                 i += 1
                 if i < tokens.count && tokens[i].uppercased() == keyword { i += 1 }
