@@ -35,6 +35,12 @@ not imply a LEF master size, cell pin location or qualified process connectivity
 
 ### Metal beside a regular wire
 
+`DEFDocument.nondefaultRules` holds every clause of `NONDEFAULTRULES`. `DEFNet.nondefaultRule` names the rule
+of a net and `DEFRouteWire.taper` marks a wire in the default width. `DEFRouteSegment.shieldedNet` names the
+net of a `SHIELD`, also for the `NEW` segments after it. `TAPERRULE` and a clause outside the grammar are
+refused. `readForRoutedPEX` refuses `NONDEFAULTRULE`, `TAPER` and `SHIELD` of a net, because the
+extraction would need the width of the rule and the connection of the shield.
+
 `DEFRouteWire.patch` holds the `RECT` of a regular wire. Its offsets are relative to the
 last point and its layer is the layer of the wire. A `RECT` after a via would belong to
 the other layer of that via, so the reader and the writer refuse it. Interchange turns

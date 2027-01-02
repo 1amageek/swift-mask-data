@@ -152,6 +152,9 @@ public enum DEFLibraryReader {
                 doc.viaDefs = vias
                 i = next
 
+            case "NONDEFAULTRULES":
+                (doc.nondefaultRules, i) = try parseNondefaultRules(tokens, from: i + 1, progress: progress)
+
             case "BLOCKAGES":
                 i += 1
                 if i < tokens.count, let _ = Int(tokens[i]) { i += 1 }
@@ -543,6 +546,7 @@ public enum DEFLibraryReader {
                 }
                 var conns: [DEFConnection] = []
                 var use: DEFSpecialNet.NetUse?
+                var nondefaultRule: String?
                 var routing: [DEFRouteWire] = []
                 var props: [DEFProperty] = []
                 var hasNetClauses = false
@@ -581,6 +585,12 @@ public enum DEFLibraryReader {
                             let (wire, next) = try parseRegularWire(tokens, from: i, status: status, netName: name, strict: strict, progress: progress)
                             routing.append(wire)
                             i = next
+                        } else if kw == "NONDEFAULTRULE", !strict {
+                            guard nondefaultRule == nil, i + 1 < tokens.count, !["+", ";"].contains(tokens[i + 1]) else {
+                                throw DEFError.invalidSourceSyntax(context: "NET \(name) NONDEFAULTRULE", expected: "one rule name", token: tokens[i...].dropFirst().first)
+                            }
+                            nondefaultRule = tokens[i + 1]
+                            i += 2
                         } else if ["NONDEFAULTRULE", "TAPER", "TAPERRULE", "STYLE", "MASK", "RECT", "VIRTUAL"].contains(kw) {
                             throw DEFError.unsupportedRouteFeature(context: "NET \(name)", feature: kw)
                         } else if kw == "PROPERTY" {
@@ -605,7 +615,7 @@ public enum DEFLibraryReader {
                 }
                 i = skip(";", tokens, i)
                 nets.append(DEFNet(name: name, connections: conns, use: use,
-                                   routing: routing, properties: props))
+                                   routing: routing, properties: props, nondefaultRule: nondefaultRule))
             } else {
                 i += 1
             }
@@ -622,6 +632,13 @@ public enum DEFLibraryReader {
         guard i < tokens.count else { throw DEFError.missingNumber(context: "NET \(netName) route layer") }
         let layerName = tokens[i]
         i += 1
+        var taper = false
+        if i < tokens.count, tokens[i].uppercased() == "TAPER" {
+            // Extraction would need the width of the nondefault rule.
+            guard !strict else { throw DEFError.unsupportedRouteFeature(context: "NET \(netName)", feature: tokens[i]) }
+            taper = true
+            i += 1
+        }
         var points: [IRPoint] = []
         var extensions: [Int32?] = []
         while i < tokens.count && tokens[i] == "(" {
@@ -673,7 +690,7 @@ public enum DEFLibraryReader {
         guard i >= tokens.count || ["+", ";", "NEW"].contains(tokens[i].uppercased()) else {
             throw DEFError.unsupportedRouteFeature(context: "NET \(netName)", feature: tokens[i])
         }
-        return (DEFRouteWire(status: status, layerName: layerName, points: points, viaName: viaName,
+        return (DEFRouteWire(status: status, layerName: layerName, points: points, viaName: viaName, taper: taper,
                              pointExtensions: extensions, viaOrientation: viaOrientation, patch: patch), i)
     }
 
@@ -744,6 +761,14 @@ public enum DEFLibraryReader {
                         } else if kw == "ROUTED" || kw == "FIXED" || kw == "COVER" || kw == "SHIELD" || kw == "NEW" {
                             let status = DEFRouteSegment.RouteStatus(rawValue: kw) ?? .routed
                             i += 1
+                            var shieldedNet = kw == "NEW" ? snet.routing.last?.shieldedNet : nil
+                            if kw == "SHIELD" {
+                                guard !strict, i < tokens.count, !["+", ";", "("].contains(tokens[i]) else {
+                                    throw DEFError.unsupportedRouteFeature(context: "SPECIALNET \(name)", feature: kw)
+                                }
+                                shieldedNet = tokens[i]
+                                i += 1
+                            }
                             if i < tokens.count {
                                 let layerName = tokens[i]; i += 1
                                 var width: Int32 = 0
@@ -822,7 +847,7 @@ public enum DEFLibraryReader {
                                     throw DEFError.unsupportedRouteFeature(context: "SPECIALNET \(name)", feature: tokens[i])
                                 }
                                 snet.routing.append(DEFRouteSegment(status: status, layerName: layerName,
-                                                                    width: width, points: points, shape: shape))
+                                                                    width: width, points: points, shape: shape, shieldedNet: shieldedNet))
                             }
                         } else if ["WIDTH", "NONDEFAULTRULE", "TAPER", "TAPERRULE", "STYLE", "MASK"].contains(kw) {
                             throw DEFError.unsupportedRouteFeature(context: "SPECIALNET \(name)", feature: kw)
@@ -975,6 +1000,75 @@ public enum DEFLibraryReader {
         }
 
         return (vias, i)
+    }
+
+    // MARK: - NONDEFAULTRULES
+
+    private static func parseNondefaultRules(_ tokens: [String], from start: Int, progress: CodecProgress) throws -> ([DEFNondefaultRule], Int) {
+        var i = start, rules: [DEFNondefaultRule] = []
+        func name(_ context: String) throws -> String {
+            guard i < tokens.count, !["+", ";", "-"].contains(tokens[i]) else {
+                throw DEFError.invalidSourceSyntax(context: context, expected: "name", token: i < tokens.count ? tokens[i] : nil)
+            }
+            defer { i += 1 }
+            return tokens[i]
+        }
+        func number(_ context: String) throws -> Int32 {
+            defer { i += 1 }
+            return try parseInt32(tokens, at: i, context: context)
+        }
+        if i < tokens.count, Int(tokens[i]) != nil { i += 1 }
+        i = skip(";", tokens, i)
+        while i < tokens.count, tokens[i] == "-" {
+            try progress(1)
+            i += 1
+            var rule = DEFNondefaultRule(name: try name("NONDEFAULTRULES"))
+            let context = "NONDEFAULTRULE \(rule.name)"
+            while i < tokens.count, tokens[i] == "+" {
+                try progress(1)
+                i += 1
+                let keyword = try name(context).uppercased()
+                switch keyword {
+                case "HARDSPACING": rule.hasHardSpacing = true
+                case "LAYER":
+                    let layer = try name(context)
+                    guard i < tokens.count, tokens[i].uppercased() == "WIDTH" else {
+                        throw DEFError.invalidSourceSyntax(context: context, expected: "WIDTH", token: i < tokens.count ? tokens[i] : nil)
+                    }
+                    i += 1
+                    var values = DEFNondefaultRule.Layer(name: layer, width: try number("\(context) WIDTH"))
+                    while i < tokens.count, tokens[i] != "+", tokens[i] != ";" {
+                        let field = try name(context).uppercased(), value = try number("\(context) \(field)")
+                        switch field {
+                        case "DIAGWIDTH": values.diagonalWidth = value
+                        case "SPACING": values.spacing = value
+                        case "WIREEXT": values.wireExtension = value
+                        default: throw DEFError.unsupportedSourceFeature(context: context, feature: field)
+                        }
+                    }
+                    rule.layers.append(values)
+                case "VIA": rule.viaNames.append(try name(context))
+                case "VIARULE": rule.viaRuleNames.append(try name(context))
+                case "MINCUTS":
+                    let layer = try name(context)
+                    rule.minimumCuts.append(.init(layerName: layer, count: try number("\(context) MINCUTS")))
+                case "PROPERTY":
+                    let (properties, next) = try parseProperties(tokens, from: i, progress: progress)
+                    rule.properties += properties
+                    i = next
+                default: throw DEFError.unsupportedSourceFeature(context: context, feature: keyword)
+                }
+            }
+            guard i < tokens.count, tokens[i] == ";" else {
+                throw DEFError.invalidSourceSyntax(context: context, expected: ";", token: i < tokens.count ? tokens[i] : nil)
+            }
+            i += 1
+            rules.append(rule)
+        }
+        guard i + 1 < tokens.count, tokens[i].uppercased() == "END", tokens[i + 1].uppercased() == "NONDEFAULTRULES" else {
+            throw DEFError.invalidSourceSyntax(context: "NONDEFAULTRULES", expected: "END NONDEFAULTRULES", token: i < tokens.count ? tokens[i] : nil)
+        }
+        return (rules, i + 2)
     }
 
     // MARK: - BLOCKAGES

@@ -14,6 +14,7 @@ public struct DEFDocument: Hashable, Sendable, Codable {
     public var fills: [DEFFill]
     public var groups: [DEFGroup]
     public var viaDefs: [DEFViaDef]
+    public var nondefaultRules: [DEFNondefaultRule]
     public var propertyDefinitions: [DEFPropertyDefinition]
     public var rows: [DEFRow]
     public var busbitChars: String?
@@ -32,7 +33,7 @@ public struct DEFDocument: Hashable, Sendable, Codable {
                 propertyDefinitions: [DEFPropertyDefinition] = [],
                 rows: [DEFRow] = [],
                 busbitChars: String? = nil, dividerChar: String? = nil,
-                properties: [DEFProperty] = []) {
+                properties: [DEFProperty] = [], nondefaultRules: [DEFNondefaultRule] = []) {
         self.version = version
         self.designName = designName
         self.dbuPerMicron = dbuPerMicron
@@ -48,6 +49,7 @@ public struct DEFDocument: Hashable, Sendable, Codable {
         self.fills = fills
         self.groups = groups
         self.viaDefs = viaDefs
+        self.nondefaultRules = nondefaultRules
         self.propertyDefinitions = propertyDefinitions
         self.rows = rows
         self.busbitChars = busbitChars

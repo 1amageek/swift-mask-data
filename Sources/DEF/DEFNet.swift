@@ -4,16 +4,19 @@ public struct DEFNet: Hashable, Sendable, Codable {
     public var name: String
     public var connections: [DEFConnection]
     public var use: DEFSpecialNet.NetUse?
+    /// The nondefault rule of all wires without `taper`.
+    public var nondefaultRule: String?
     public var routing: [DEFRouteWire]
     public var properties: [DEFProperty]
 
     public init(name: String, connections: [DEFConnection] = [],
                 use: DEFSpecialNet.NetUse? = nil,
                 routing: [DEFRouteWire] = [],
-                properties: [DEFProperty] = []) {
+                properties: [DEFProperty] = [], nondefaultRule: String? = nil) {
         self.name = name
         self.connections = connections
         self.use = use
+        self.nondefaultRule = nondefaultRule
         self.routing = routing
         self.properties = properties
     }
@@ -40,6 +43,7 @@ public struct DEFRouteWire: Hashable, Sendable, Codable {
     public var viaOrientation: DEFOrientation
     /// Metal on the layer of the wire, relative to its last point.
     public var patch: DEFRect?
+    /// Whether the wire has the default width instead of the one of the nondefault rule.
     public var taper: Bool
     public var style: Int?
 

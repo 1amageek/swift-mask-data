@@ -116,6 +116,10 @@ public enum DEFIRConverter {
 
         for net in doc.nets {
             for wire in net.routing {
+                guard net.nondefaultRule == nil else {
+                    throw DEFIRConverterError.unsupportedRouteGeometry(netName: net.name, layerName: wire.layerName,
+                        reason: "The width of a NONDEFAULTRULE has no IR representation.")
+                }
                 let points = try validatedRegularRoutePoints(wire, netName: net.name)
                 for index in points.indices.dropFirst() {
                     let begin = wire.pointExtensions.isEmpty ? nil : wire.pointExtensions[index - 1]
@@ -157,6 +161,10 @@ public enum DEFIRConverter {
 
         for specialNet in doc.specialNets {
             for segment in specialNet.routing {
+                guard segment.shieldedNet == nil else {
+                    throw DEFIRConverterError.unsupportedRouteGeometry(netName: specialNet.name, layerName: segment.layerName,
+                        reason: "The shielded net of a SHIELD has no IR representation.")
+                }
                 let points = try validatedSpecialRoutePoints(segment, netName: specialNet.name)
                 let coordinatePoints = segment.points.filter { $0.viaName == nil }
                 for index in 1..<points.count {

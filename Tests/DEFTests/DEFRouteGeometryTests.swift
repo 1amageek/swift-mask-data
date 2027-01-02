@@ -97,10 +97,12 @@ struct DEFRouteGeometryTests {
         #expect(throws: DEFIRConverterError.self) { try library("+ ROUTED metalA 21 ( 10 20 ) ( 110 20 )", special: true) }
         #expect(throws: DEFError.self) { try library("+ ROUTED metalA ( 10 20 -1 ) ( 110 20 0 )") }
         #expect(throws: DEFError.self) { try library("+ ROUTED metalA 20 ( 10 20 -1 ) ( 110 20 )", special: true) }
-        for feature in ["TAPER", "TAPERRULE unknown", "STYLE 1", "MASK 2"] {
+        for feature in ["TAPERRULE unknown", "STYLE 1", "MASK 2"] {
             #expect(throws: DEFError.self) { try library("+ ROUTED metalA \(feature) ( 10 20 ) ( 110 20 )") }
         }
-        #expect(throws: DEFError.self) { try library("+ NONDEFAULTRULE wide + ROUTED metalA ( 10 20 ) ( 110 20 )") }
+        #expect(throws: DEFIRConverterError.self) { try library("+ ROUTED metalA TAPER ( 10 20 ) ( 110 20 )") }
+        #expect(throws: DEFIRConverterError.self) { try library("+ ROUTED metalA 20 ( 10 20 ) ( 110 20 ) + SHIELD n metalA 20 ( 10 60 ) ( 110 60 )", special: true) }
+        #expect(throws: DEFIRConverterError.self) { try library("+ NONDEFAULTRULE wide + ROUTED metalA ( 10 20 ) ( 110 20 )") }
         #expect(throws: DEFError.self) { try library("+ ROUTED metalA ( 10 20 ) ( 110 20 ) + MASK 2") }
         #expect(throws: DEFError.self) { try library("+ ROUTED metalA 20 ( 10 20 ) ( 110 20 ) + TAPER", special: true) }
         #expect(throws: DEFError.self) { try library("+ ROUTED metalA ( 10 20 ) V12 ( 110 20 )") }

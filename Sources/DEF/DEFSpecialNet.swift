@@ -40,6 +40,8 @@ public struct DEFRouteSegment: Hashable, Sendable, Codable {
     public var width: Int32
     public var points: [DEFRoutePoint]
     public var shape: RouteShape?
+    /// The net that this segment shields. Segments with the status `NEW` belong to the net of the segment before them.
+    public var shieldedNet: String?
 
     public enum RouteStatus: String, Hashable, Sendable, Codable {
         case routed = "ROUTED"
@@ -64,12 +66,13 @@ public struct DEFRouteSegment: Hashable, Sendable, Codable {
     }
 
     public init(status: RouteStatus = .routed, layerName: String, width: Int32 = 0,
-                points: [DEFRoutePoint] = [], shape: RouteShape? = nil) {
+                points: [DEFRoutePoint] = [], shape: RouteShape? = nil, shieldedNet: String? = nil) {
         self.status = status
         self.layerName = layerName
         self.width = width
         self.points = points
         self.shape = shape
+        self.shieldedNet = shieldedNet
     }
 
 }

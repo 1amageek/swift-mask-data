@@ -60,7 +60,7 @@ a zero-length `IRPath`. A terminal named via after a wire is also a separate pla
 All eight standard orientations are retained through the existing IRTransform contract.
 The [ViaPlacement contract](../../LayoutIR/ViaPlacement/DESIGN.md) owns typed fields and
 unresolved format-output admission. Standalone via point extensions are rejected.
-45-degree styles, TAPER/TAPERRULE/STYLE/NONDEFAULTRULE, masks, virtual/rect geometry,
+45-degree styles, TAPER/TAPERRULE/STYLE/NONDEFAULTRULE, SHIELD with its net, masks, virtual/rect geometry,
 and an in-path via continuation require additional semantics and fail explicitly.
 The text reader rejects unknown geometric tokens instead of skipping them. First
 wildcard coordinates and zero-length segments fail. Inverse conversion derives the

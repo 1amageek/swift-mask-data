@@ -63,6 +63,16 @@ public enum DEFLibraryWriter {
             lines.append("END VIAS")
         }
 
+        if !doc.nondefaultRules.isEmpty {
+            lines.append("")
+            lines.append("NONDEFAULTRULES \(doc.nondefaultRules.count) ;")
+            for rule in doc.nondefaultRules {
+                try progress(1)
+                writeNondefaultRule(rule, to: &lines)
+            }
+            lines.append("END NONDEFAULTRULES")
+        }
+
         if !doc.components.isEmpty {
             lines.append("")
             lines.append("COMPONENTS \(doc.components.count) ;")
@@ -303,6 +313,24 @@ public enum DEFLibraryWriter {
         lines.append(line)
     }
 
+    // MARK: - NONDEFAULTRULES
+
+    private static func writeNondefaultRule(_ rule: DEFNondefaultRule, to lines: inout DEFTextLines) {
+        var line = "  - \(rule.name)"
+        if rule.hasHardSpacing { line += " + HARDSPACING" }
+        for layer in rule.layers {
+            line += " + LAYER \(layer.name) WIDTH \(layer.width)"
+            if let value = layer.diagonalWidth { line += " DIAGWIDTH \(value)" }
+            if let value = layer.spacing { line += " SPACING \(value)" }
+            if let value = layer.wireExtension { line += " WIREEXT \(value)" }
+        }
+        for name in rule.viaNames { line += " + VIA \(name)" }
+        for name in rule.viaRuleNames { line += " + VIARULE \(name)" }
+        for cuts in rule.minimumCuts { line += " + MINCUTS \(cuts.layerName) \(cuts.count)" }
+        if !rule.properties.isEmpty { line += " + PROPERTY" + rule.properties.map { " \($0.key) \"\($0.value)\"" }.joined() }
+        lines.append(line + " ;")
+    }
+
     // MARK: - REGIONS
 
     private static func writeRegion(_ reg: DEFRegion, to lines: inout DEFTextLines, progress: CodecProgress) throws {
@@ -324,16 +352,18 @@ public enum DEFLibraryWriter {
             try progress(1)
             line += " ( \(conn.componentName) \(conn.pinName) )"
         }
+        if let rule = net.nondefaultRule { line += " + NONDEFAULTRULE \(rule)" }
         if let use = net.use { line += " + USE \(use.rawValue)" }
         for wire in net.routing {
             try progress(1)
-            guard !wire.taper && wire.style == nil else {
-                throw DEFError.unsupportedRouteFeature(context: "NET \(net.name)", feature: "TAPER/STYLE")
+            guard wire.style == nil else {
+                throw DEFError.unsupportedRouteFeature(context: "NET \(net.name)", feature: "STYLE")
             }
             guard wire.pointExtensions.isEmpty || wire.pointExtensions.count == wire.points.count else {
                 throw DEFError.unsupportedRouteFeature(context: "NET \(net.name)", feature: "misaligned extensions")
             }
             line += wire.status == .new_ ? " NEW \(wire.layerName)" : " + \(wire.status.rawValue) \(wire.layerName)"
+            if wire.taper { line += " TAPER" }
             for (index, p) in wire.points.enumerated() {
                 try progress(1)
                 let ext = wire.pointExtensions.isEmpty ? nil : wire.pointExtensions[index]
@@ -375,10 +405,15 @@ public enum DEFLibraryWriter {
         if let use = snet.use { line += " + USE \(use.rawValue)" }
         if let src = snet.source { line += " + SOURCE \(src)" }
         if let w = snet.weight { line += " + WEIGHT \(w)" }
+        var shieldedNet: String?
         for seg in snet.routing {
             try progress(1)
-            line += seg.status == .new_
-                ? " NEW \(seg.layerName) \(seg.width)" : " + \(seg.status.rawValue) \(seg.layerName) \(seg.width)"
+            guard seg.status == .new_ ? seg.shieldedNet == shieldedNet : (seg.status == .shield) == (seg.shieldedNet != nil) else {
+                throw DEFError.unsupportedRouteFeature(context: "SPECIALNET \(snet.name)", feature: "SHIELD without its net")
+            }
+            shieldedNet = seg.shieldedNet
+            let status = seg.status == .new_ ? "NEW" : "+ \(seg.status.rawValue)" + (shieldedNet.map { " \($0)" } ?? "")
+            line += " \(status) \(seg.layerName) \(seg.width)"
             if let shape = seg.shape { line += " + SHAPE \(shape.rawValue)" }
             for p in seg.points {
                 try progress(1)
